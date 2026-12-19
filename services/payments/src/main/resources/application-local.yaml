@@ -1,0 +1,12 @@
+# for `make run`, against the database and broker from `make deps`
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5442/payments
+    username: payments
+    password: payments
+  kafka:
+    bootstrap-servers: localhost:9192
+
+waybill:
+  bank:
+    secret: local-bank-secret

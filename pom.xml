@@ -19,6 +19,7 @@
     <module>contracts</module>
     <module>libs/messaging</module>
     <module>services/declarations</module>
+    <module>services/payments</module>
     <module>services/risk</module>
     <module>services/tariff</module>
   </modules>

@@ -140,6 +140,15 @@ public class Declaration {
         tariffVersion = duty.tariffVersion();
     }
 
+    /** Nothing stands between paying and getting the goods, so both moves happen together. */
+    public void paid() {
+        if (status == Status.RELEASED) {
+            return;
+        }
+        become(Status.PAID, SYSTEM, null);
+        become(Status.RELEASED, SYSTEM, null);
+    }
+
     public void reject(String officer, String reason) {
         requireHeldBy(officer);
         become(Status.REJECTED, officer, reason);
@@ -183,7 +192,7 @@ public class Declaration {
         return id;
     }
 
-    String traderId() {
+    public String traderId() {
         return traderId;
     }
 
@@ -211,7 +220,7 @@ public class Declaration {
         return totalValue;
     }
 
-    BigDecimal totalDuty() {
+    public BigDecimal totalDuty() {
         return totalDuty;
     }
 

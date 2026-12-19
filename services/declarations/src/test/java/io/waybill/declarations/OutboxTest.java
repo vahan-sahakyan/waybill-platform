@@ -32,6 +32,18 @@ class OutboxTest extends ApiTest {
     }
 
     @Test
+    void assessingSavesTheDuty() {
+        var id = underReview();
+        assertThat(post("officer", "/v1/reviews/" + id + "/assess")).hasStatusOk();
+
+        var payload =
+                jdbc.sql("SELECT payload FROM outbox WHERE topic = 'declaration.assessed'")
+                        .query(String.class)
+                        .single();
+        assertThat(payload).contains(id.toString(), "\"totalDuty\":50");
+    }
+
+    @Test
     void aRefusedMoveSavesNoEvent() {
         var id = draft();
         assertThat(post("trader", "/v1/declarations/" + id + "/cancel")).hasStatusOk();

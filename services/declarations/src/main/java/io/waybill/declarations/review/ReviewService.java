@@ -1,11 +1,13 @@
 package io.waybill.declarations.review;
 
+import io.waybill.contracts.DeclarationAssessed;
 import io.waybill.contracts.RiskAssessed.Lane;
 import io.waybill.declarations.declaration.Declaration;
 import io.waybill.declarations.declaration.DeclarationRepository;
 import io.waybill.declarations.declaration.Duty;
 import io.waybill.declarations.declaration.Line;
 import io.waybill.declarations.declaration.NoSuchDeclarationException;
+import io.waybill.messaging.Outbox;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -14,14 +16,16 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The officer's side. Each method is one short transaction. */
+/** The way from lodged to released. Each method is one short transaction. */
 @Service
 class ReviewService {
 
     private final DeclarationRepository declarations;
+    private final Outbox outbox;
 
-    ReviewService(DeclarationRepository declarations) {
+    ReviewService(DeclarationRepository declarations, Outbox outbox) {
         this.declarations = declarations;
+        this.outbox = outbox;
     }
 
     /** What assessing needs to know, copied out so no transaction stays open meanwhile. */
@@ -63,7 +67,14 @@ class ReviewService {
 
     @Transactional
     public void assessGreen(UUID id, Duty duty) {
-        get(id).assessGreen(duty);
+        var declaration = get(id);
+        declaration.assessGreen(duty);
+        announce(declaration);
+    }
+
+    @Transactional
+    public void paid(UUID id) {
+        get(id).paid();
     }
 
     @Transactional
@@ -74,12 +85,21 @@ class ReviewService {
     /** Checks the status again: it may have changed while the tariff service was answering. */
     @Transactional
     public void assess(String officer, UUID id, Duty duty) {
-        get(id).assess(officer, duty);
+        var declaration = get(id);
+        declaration.assess(officer, duty);
+        announce(declaration);
     }
 
     @Transactional
     public void reject(String officer, UUID id, String reason) {
         get(id).reject(officer, reason);
+    }
+
+    private void announce(Declaration d) {
+        outbox.add(
+                DeclarationAssessed.TOPIC,
+                d.id(),
+                new DeclarationAssessed(d.id(), d.traderId(), d.totalDuty()));
     }
 
     private static Goods goods(Declaration declaration) {

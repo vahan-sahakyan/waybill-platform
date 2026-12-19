@@ -3,7 +3,8 @@ FROM eclipse-temurin:21-jdk-alpine AS build
 ARG SERVICE
 WORKDIR /src
 COPY . .
-RUN --mount=type=cache,target=/root/.m2 ./mvnw -q -B -pl services/$SERVICE -am package -DskipTests \
+# locked: compose builds all services at once, and maven cannot share an empty cache
+RUN --mount=type=cache,target=/root/.m2,sharing=locked ./mvnw -q -B -pl services/$SERVICE -am package -DskipTests \
  && java -Djarmode=tools -jar services/$SERVICE/target/$SERVICE.jar extract --layers --destination /layers \
  && mv /layers/application/$SERVICE.jar /layers/application/app.jar
 

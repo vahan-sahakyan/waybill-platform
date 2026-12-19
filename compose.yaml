@@ -92,6 +92,29 @@ services:
       interval: 5s
       start_period: 60s
 
+  payments:
+    build:
+      context: .
+      args:
+        SERVICE: payments
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/payments
+      SPRING_DATASOURCE_USERNAME: payments
+      SPRING_DATASOURCE_PASSWORD: payments
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      WAYBILL_BANK_SECRET: local-bank-secret
+    ports: ["127.0.0.1:8094:8094"]
+    mem_limit: 512m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8094/actuator/health/readiness"]
+      interval: 5s
+      start_period: 60s
+
   risk:
     build:
       context: .

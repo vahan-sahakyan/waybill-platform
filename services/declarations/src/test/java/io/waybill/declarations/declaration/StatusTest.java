@@ -16,7 +16,9 @@ class StatusTest {
                     "LODGED -> UNDER_REVIEW",
                     "LODGED -> ASSESSED",
                     "UNDER_REVIEW -> ASSESSED",
-                    "UNDER_REVIEW -> REJECTED");
+                    "UNDER_REVIEW -> REJECTED",
+                    "ASSESSED -> PAID",
+                    "PAID -> RELEASED");
 
     @Test
     void onlyTheseMovesExist() {
