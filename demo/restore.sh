@@ -24,11 +24,11 @@ say "Back to $moment"
 # what is not archived yet would be up to a minute
 sql postgres "SELECT pg_switch_wal()" >/dev/null
 start=$SECONDS
-docker compose stop gateway declarations payments risk tariff keycloak >/dev/null 2>&1
+docker compose stop gateway declarations payments risk tariff transit notices keycloak >/dev/null 2>&1
 bash infrastructure/postgres/restore.sh "$moment"
 # its versions can be ahead of the database now, and it would refuse older ones
 curl -s -o /dev/null -X DELETE http://localhost:9210/declarations-v1
-docker compose up -d --wait gateway declarations payments risk tariff keycloak >/dev/null 2>&1
+docker compose up -d --wait gateway declarations payments risk tariff transit notices keycloak >/dev/null 2>&1
 ok "everything answers again after $((SECONDS - start)) s"
 expect "declarations and their value" "$before" "$(state)"
 call trader GET "/v1/declarations/$last"
