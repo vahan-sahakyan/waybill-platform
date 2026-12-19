@@ -20,7 +20,9 @@ services:
       args:
         SERVICE: declarations
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/declarations
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/declarations
+      SPRING_DATASOURCE_USERNAME: declarations
+      SPRING_DATASOURCE_PASSWORD: declarations
     ports: ["127.0.0.1:8091:8091"]
     mem_limit: 512m
     depends_on:
@@ -37,7 +39,9 @@ services:
       args:
         SERVICE: tariff
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/tariff
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/tariff
+      SPRING_DATASOURCE_USERNAME: tariff
+      SPRING_DATASOURCE_PASSWORD: tariff
     ports: ["127.0.0.1:8092:8092"]
     mem_limit: 512m
     depends_on:

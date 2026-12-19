@@ -14,9 +14,11 @@ Needs Docker. Tests and the IDE also need JDK 21.
 
 ```bash
 make up      # postgres, declarations on :8091, tariff on :8092
-make test
-make db      # only postgres, to run a service from the IDE
+make test    # formatting and tests
+make fmt     # format the code
 make clean   # stop and delete the data
+
+make run S=tariff   # one service from source, with its database
 ```
 
 ## Layout
@@ -27,4 +29,4 @@ make clean   # stop and delete the data
 | `services/tariff` | duty rates and their versions |
 | `infrastructure` | files mounted into local containers |
 
-Each service has its own database and user. Flyway migrations live in `src/main/resources/db/migration`.
+Each service has its own database and user, and does not start without its `SPRING_DATASOURCE_*` settings. The `local` profile has them for development; use it when starting from the IDE. Flyway migrations live in `src/main/resources/db/migration`.
