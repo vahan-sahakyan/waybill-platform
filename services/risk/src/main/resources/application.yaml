@@ -12,3 +12,14 @@ spring:
       properties:
         # finds a topic or partition created after this service started, the default is 5 minutes
         metadata.max.age.ms: 10000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus
+  metrics:
+    distribution:
+      percentiles-histogram:
+        # buckets, so that prometheus can work out percentiles over all instances
+        http.server.requests: true

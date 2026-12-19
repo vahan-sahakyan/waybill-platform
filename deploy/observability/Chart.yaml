@@ -1,0 +1,4 @@
+apiVersion: v2
+name: observability
+description: Prometheus, its alerts by mail, and one Grafana dashboard. Same files as in compose
+version: 0.1.0

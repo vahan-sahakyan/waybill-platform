@@ -29,4 +29,4 @@ Officers look for declarations by words, goods codes, traders and dates. Postgre
 - Every change after lodging writes two more rows
 - While an index is rebuilt, results are incomplete
 - A new mapping means a new index name. During the rollout the old version still empties the queue into the old index, so fill the queue once more afterwards
-- Spring's `socket-timeout` does not end a request on an open connection. `ElasticsearchConfiguration` sets a response timeout, without it a frozen Elasticsearch blocks the indexer forever
+- Spring's `socket-timeout` does not end a request on an open connection. `SearchConfiguration` sets a response timeout, without it a frozen Elasticsearch blocks the indexer forever

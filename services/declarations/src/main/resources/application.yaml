@@ -57,6 +57,17 @@ spring:
         # the outbox must not wait while the search index is rebuilt
         size: 4
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus
+  metrics:
+    distribution:
+      percentiles-histogram:
+        # buckets, so that prometheus can work out percentiles over all instances
+        http.server.requests: true
+
 waybill:
   documents:
     bucket: documents

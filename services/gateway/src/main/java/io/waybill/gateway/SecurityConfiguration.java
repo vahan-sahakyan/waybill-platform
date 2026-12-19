@@ -15,7 +15,8 @@ class SecurityConfiguration {
     @Bean
     SecurityFilterChain security(HttpSecurity http, RateLimitProperties limit) throws Exception {
         return http.authorizeHttpRequests(requests ->
-                        requests.requestMatchers("/actuator/health/**")
+                        // not reachable from outside: the cluster routes only /v1
+                        requests.requestMatchers("/actuator/health/**", "/actuator/prometheus")
                                 .permitAll()
                                 // the bank signs its calls, payments checks the signature
                                 .requestMatchers("/v1/bank/**")

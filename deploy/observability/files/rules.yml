@@ -1,0 +1,73 @@
+# each alert says what somebody outside notices, and where to look first
+groups:
+  - name: waybill
+    rules:
+      - alert: ServiceDown
+        expr: up{job="waybill"} == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.service }} does not answer"
+          look: "its log, and whether it was killed for memory"
+
+      - alert: ManyErrors
+        expr: |
+          sum by (service) (rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+            / sum by (service) (rate(http_server_requests_seconds_count[5m])) > 0.05
+          and sum by (service) (rate(http_server_requests_seconds_count[5m])) > 0.1
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.service }} fails {{ $value | humanizePercentage }} of its requests"
+          look: "which call it is, then what is behind it: tariff, the database, the bucket, search"
+
+      - alert: SlowRequests
+        expr: |
+          histogram_quantile(0.95, sum by (service, le) (
+            rate(http_server_requests_seconds_bucket{uri!~"/actuator.*"}[5m]))) > 1
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.service }}: one request in twenty takes over {{ $value | humanizeDuration }}"
+          look: "waiting for connections, then slow queries"
+
+      - alert: EventsNotSent
+        expr: waybill_outbox_age_seconds > 30
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.service }} has had an event waiting for {{ $value | humanizeDuration }}"
+          look: "kafka. Nothing is lost, declarations stop moving until it is back"
+
+      - alert: ConsumerBehind
+        expr: |
+          sum by (service, topic) (max by (service, topic, partition) (
+            kafka_consumer_fetch_manager_records_lag)) > 1000
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.service }} is {{ $value }} messages behind on {{ $labels.topic }}"
+          look: "whether it is stuck on one message, or only too slow"
+
+      - alert: DeadLetter
+        expr: sum by (service, topic) (increase(waybill_dead_letters_total[10m])) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.service }} gave up on a message of {{ $labels.topic }}"
+          look: "the headers in {{ $labels.topic }}-dlt say why. Then make replay"
+
+      - alert: WaitingForConnections
+        expr: hikaricp_connections_pending > 0
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.service }}: {{ $value }} requests wait for a database connection"
+          look: "what the ten others do in pg_stat_activity. A bigger pool rarely helps"
+
+      - alert: SearchBehind
+        expr: waybill_search_queue_age_seconds > 60
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "the search index is {{ $value | humanizeDuration }} behind"
+          look: "elasticsearch. Or an index is being rebuilt, then wait"

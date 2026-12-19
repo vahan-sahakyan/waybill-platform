@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +34,7 @@ class LodgedListenerTest {
     @Autowired KafkaTemplate<String, String> kafka;
     @Autowired ConsumerFactory<String, String> consumers;
     @Autowired JdbcClient jdbc;
+    @Autowired MeterRegistry metrics;
     @MockitoSpyBean Decisions decisions;
 
     private Consumer<String, String> results;
@@ -72,6 +74,8 @@ class LodgedListenerTest {
 
         assertThat(sent.stream().map(ConsumerRecord::topic))
                 .containsExactlyInAnyOrder("declaration.lodged-dlt", "risk.assessed");
+        assertThat(metrics.counter("waybill.dead.letters", "topic", "declaration.lodged").count())
+                .isEqualTo(1);
         assertThat(decisionsFor(id)).isOne();
     }
 
