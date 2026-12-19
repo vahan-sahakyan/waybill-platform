@@ -13,7 +13,8 @@ public enum Status {
     private Set<Status> next() {
         return switch (this) {
             case DRAFT -> Set.of(LODGED, CANCELLED);
-            case LODGED -> Set.of(UNDER_REVIEW);
+            // green goes straight to assessed, the rest to an officer
+            case LODGED -> Set.of(UNDER_REVIEW, ASSESSED);
             case UNDER_REVIEW -> Set.of(ASSESSED, REJECTED);
             case ASSESSED, REJECTED, CANCELLED -> Set.of();
         };

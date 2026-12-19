@@ -32,10 +32,19 @@ public interface DeclarationRepository extends JpaRepository<Declaration, UUID> 
     @NativeQuery(
             """
             SELECT * FROM declaration
-            WHERE status = 'LODGED'
+            WHERE status = 'LODGED' AND lane IN ('YELLOW', 'RED')
             ORDER BY lodged_at
             LIMIT 1
             FOR UPDATE SKIP LOCKED
             """)
-    Optional<Declaration> lockOldestLodged();
+    Optional<Declaration> lockOldestForOfficer();
+
+    @NativeQuery(
+            """
+            SELECT id FROM declaration
+            WHERE status = 'LODGED' AND lane = 'GREEN'
+            ORDER BY lodged_at
+            LIMIT :limit
+            """)
+    List<UUID> oldestGreen(int limit);
 }

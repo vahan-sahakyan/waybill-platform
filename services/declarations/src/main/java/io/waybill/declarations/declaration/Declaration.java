@@ -1,5 +1,6 @@
 package io.waybill.declarations.declaration;
 
+import io.waybill.contracts.RiskAssessed.Lane;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.ElementCollection;
@@ -28,6 +29,8 @@ import org.hibernate.annotations.UuidGenerator;
 @Entity
 public class Declaration {
 
+    private static final String SYSTEM = "system";
+
     @Id
     @GeneratedValue
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
@@ -38,6 +41,12 @@ public class Declaration {
 
     @Enumerated(EnumType.STRING)
     private Status status;
+
+    // empty until the risk service has answered
+    @Enumerated(EnumType.STRING)
+    private Lane lane;
+
+    private List<String> riskReasons;
 
     private String officerId;
     private BigDecimal totalValue;
@@ -88,6 +97,21 @@ public class Declaration {
         become(Status.CANCELLED, traderId, null);
     }
 
+    /** Only the first answer counts, so the same event can arrive twice. */
+    public void setLane(Lane lane, List<String> reasons) {
+        if (this.lane == null) {
+            this.lane = lane;
+            riskReasons = List.copyOf(reasons);
+        }
+    }
+
+    /** Green after all needs a person. */
+    public void sendToOfficer(String reason) {
+        requireGreen();
+        lane = Lane.YELLOW;
+        riskReasons = List.of(reason);
+    }
+
     public void takeForReview(String officer) {
         become(Status.UNDER_REVIEW, officer, null);
         officerId = officer;
@@ -95,7 +119,16 @@ public class Declaration {
 
     public void assess(String officer, Duty duty) {
         requireHeldBy(officer);
-        become(Status.ASSESSED, officer, null);
+        assessedBy(officer, duty);
+    }
+
+    public void assessGreen(Duty duty) {
+        requireGreen();
+        assessedBy(SYSTEM, duty);
+    }
+
+    private void assessedBy(String actor, Duty duty) {
+        become(Status.ASSESSED, actor, null);
         for (int i = 0; i < lines.size(); i++) {
             var line = duty.lines().get(i);
             lines.set(i, lines.get(i).withDuty(line.rate(), line.amount()));
@@ -110,6 +143,12 @@ public class Declaration {
     public void reject(String officer, String reason) {
         requireHeldBy(officer);
         become(Status.REJECTED, officer, reason);
+    }
+
+    public void requireGreen() {
+        if (status != Status.LODGED || lane != Lane.GREEN) {
+            throw new IllegalMoveException("Not waiting in the green lane");
+        }
     }
 
     public void requireHeldBy(String officer) {
@@ -156,11 +195,19 @@ public class Declaration {
         return status;
     }
 
+    Lane lane() {
+        return lane;
+    }
+
+    List<String> riskReasons() {
+        return riskReasons;
+    }
+
     String officerId() {
         return officerId;
     }
 
-    BigDecimal totalValue() {
+    public BigDecimal totalValue() {
         return totalValue;
     }
 
