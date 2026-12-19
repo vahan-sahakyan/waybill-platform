@@ -16,9 +16,10 @@ done
 echo "from $base, log up to $target"
 mv "$PGDATA" "$(dirname "$PGDATA")/broken-$(date -u +%Y%m%dT%H%M%SZ)"
 cp -a "/backup/base/$base" "$PGDATA"
+# postgres takes an offset here, and no Z
 cat >>"$PGDATA/postgresql.auto.conf" <<CONF
 restore_command = 'cp /backup/wal/%f %p'
-recovery_target_time = '$target'
+recovery_target_time = '${target%Z}+00'
 recovery_target_action = 'promote'
 CONF
 touch "$PGDATA/recovery.signal"

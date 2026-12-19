@@ -29,3 +29,14 @@ A bigger pool would not help here: the new connections would hang as well.
 
 ## Known
 - Through the API a call took about 80 ms, nearly all of it bcrypt checking the password of basic auth. With tokens the same call takes 4 ms, 11 ms through the gateway
+
+## Restore
+
+`make restore-drill`, the whole database server, 68 MB in the full copy:
+
+| | |
+|---|---|
+| from stopping the services until all of them answer again | 53 s |
+| lost | nothing from before the chosen second |
+
+Most of it is the services starting. A bigger database adds the time to copy its files.
