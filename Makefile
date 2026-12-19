@@ -29,4 +29,4 @@ fmt: ## format the code
 	./mvnw -q spotless:apply
 
 logs:
-	docker compose logs -f declarations tariff risk
+	docker compose logs -f declarations tariff risk payments

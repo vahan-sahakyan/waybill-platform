@@ -6,7 +6,7 @@ A learning project about keeping data correct when things fail or happen at the 
 
 Deployment state lives in [waybill-gitops](https://github.com/vahan-sahakyan/waybill-gitops).
 
-**Status:** `declarations`, `tariff` and `risk` work together. Payments and deployment come next.
+**Status:** a declaration goes all the way from draft to released goods in Docker Compose. Deployment comes next.
 
 ## What it shows
 
@@ -19,6 +19,7 @@ Deployment state lives in [waybill-gitops](https://github.com/vahan-sahakyan/way
 | Kafka is down when a trader lodges | Lodging works, the event goes out later | [ADR 3](docs/adr/0003-outbox.md) |
 | The same event arrives twice | The second one changes nothing | `Declaration.setLane`, `Decisions.decide` |
 | A message cannot be read | Set aside, the next one is not held up | [ADR 4](docs/adr/0004-retries-and-dead-letters.md) |
+| The bank repeats, splits, loses or reorders payments | Every declaration is paid once | [ADR 5](docs/adr/0005-matching-payments.md) |
 | Rates change later | Assessed duty keeps its rate and tariff version | `declaration_line` |
 | Something fails halfway through a move | Neither the status nor the audit row is saved | `Declaration.become` |
 
@@ -27,7 +28,7 @@ Deployment state lives in [waybill-gitops](https://github.com/vahan-sahakyan/way
 Needs Docker. Tests and the IDE also need JDK 21.
 
 ```bash
-make up      # postgres, kafka, declarations on :8091, tariff on :8092, risk on :8093
+make up      # postgres, kafka, declarations on :8091, tariff on :8092, risk on :8093, payments on :8094
 make demo    # the problems above, against the running services
 make test    # formatting and tests
 make fmt     # format the code
@@ -55,18 +56,27 @@ Basic auth. Compose has the users `trader` and `officer`, each with its name as 
 | `POST /v1/reviews/{id}/reject` | the officer who took it | needs a `reason` |
 
 ```
-DRAFT -> LODGED -> UNDER_REVIEW -> ASSESSED
+DRAFT -> LODGED -> UNDER_REVIEW -> ASSESSED -> PAID -> RELEASED
   |        |            |             ^
   |        |            +-> REJECTED  |
   |        +--- green lane -----------+
   +-> CANCELLED
 ```
 
+The bank calls `payments` with an HMAC-SHA256 signature over `timestamp.body`:
+
+| Call | Result |
+|---|---|
+| `POST /v1/bank/payments` | 204, also for a repeated one; 401 for a wrong or old signature; 409 if the reference is known with other details |
+| `POST /v1/bank/statements/{day}` | adds missed payments, returns the differences |
+
 ## Events
 
 ```
 declarations -- declaration.lodged --> risk
 declarations <---- risk.assessed ----- risk
+declarations -- declaration.assessed -> payments
+declarations <------ duty.paid ------- payments
 ```
 
 `risk` answers with a lane. Green is assessed without an officer, yellow and red wait in the officers' queue.
@@ -84,6 +94,7 @@ declarations <---- risk.assessed ----- risk
 | `services/declarations` | declarations, their states and audit trail |
 | `services/tariff` | duty rates and their versions |
 | `services/risk` | rules that pick a lane |
+| `services/payments` | what is owed, what the bank sent, the nightly comparison |
 | `contracts` | the events between services, nothing else |
 | `libs/messaging` | outbox, relay, retries and dead letters |
 | `demo` | scripts behind `make demo` |
