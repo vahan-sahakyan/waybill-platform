@@ -24,6 +24,8 @@
     <module>services/payments</module>
     <module>services/risk</module>
     <module>services/tariff</module>
+    <module>services/transit</module>
+    <module>services/trucks</module>
   </modules>
 
   <properties>

@@ -1,0 +1,4 @@
+# tests run these when they need them
+waybill:
+  silence:
+    check-every: 1h

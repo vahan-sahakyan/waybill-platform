@@ -1,0 +1,56 @@
+server:
+  port: 8099
+
+spring:
+  application:
+    name: transit
+  datasource:
+    hikari:
+      connection-timeout: 2000
+  kafka:
+    consumer:
+      group-id: transit
+      auto-offset-reset: earliest
+      # large batches are what makes this fast: one statement writes a thousand positions
+      max-poll-records: 1000
+      fetch-min-size: 64KB
+      fetch-max-wait: 500ms
+      properties:
+        metadata.max.age.ms: 10000
+    listener:
+      type: batch
+      # one thread per partition
+      concurrency: 3
+  mvc:
+    problemdetails:
+      enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          audiences: waybill
+          principal-claim-name: preferred_username
+          authorities-claim-name: roles
+          authority-prefix: ROLE_
+  task:
+    scheduling:
+      pool:
+        size: 2
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+waybill:
+  positions:
+    keep-days: 7
+    partitions-every: 1h
+  silence:
+    after: 10m
+    check-every: 1m

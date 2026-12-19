@@ -8,3 +8,4 @@ env:
   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/waybill/protocol/openid-connect/certs
   WAYBILL_ROUTES_DECLARATIONS: http://declarations:8091
   WAYBILL_ROUTES_PAYMENTS: http://payments:8094
+  WAYBILL_ROUTES_TRANSIT: http://transit:8099

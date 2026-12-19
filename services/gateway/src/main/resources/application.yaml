@@ -13,6 +13,10 @@ spring:
               uri: ${waybill.routes.declarations}
               predicates:
                 - Path=/v1/declarations/**,/v1/reviews/**,/v1/search
+            - id: transit
+              uri: ${waybill.routes.transit}
+              predicates:
+                - Path=/v1/transit/**
             - id: bank
               uri: ${waybill.routes.payments}
               predicates:

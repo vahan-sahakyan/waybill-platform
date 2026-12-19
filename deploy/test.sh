@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 CLUSTER=waybill-test
-SERVICES="declarations tariff risk payments gateway"
+SERVICES="declarations tariff risk payments transit gateway"
 export GATEWAY=http://waybill.localhost:8090 LOGIN=http://login.localhost:8090
 # an own file, so the current context of kubectl stays what it was
 KUBECONFIG=$(mktemp)
@@ -64,9 +64,9 @@ bash demo/rollout.sh
 # prometheus gets in where the stranger did not, and nobody asks for metrics from outside
 for _ in $(seq 30); do
 	up=$(kubectl -n waybill exec deploy/prometheus -- wget -qO- 'http://localhost:9090/api/v1/query?query=sum(up)' | jq -r '.data.result[0].value[1]')
-	[[ $up == 5 ]] && break
+	[[ $up == 6 ]] && break
 	sleep 1
 done
-[[ $up == 5 ]] || { echo "  FAIL  prometheus sees $up of 5 services" >&2; exit 1; }
+[[ $up == 6 ]] || { echo "  FAIL  prometheus sees $up of 6 services" >&2; exit 1; }
 [[ $(curl -s -o /dev/null -w '%{http_code}' "$GATEWAY/actuator/prometheus") == 404 ]]
-echo "  ok    metrics: all five services, not from outside"
+echo "  ok    metrics: all six services, not from outside"

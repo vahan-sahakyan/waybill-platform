@@ -11,3 +11,4 @@ waybill:
   routes:
     declarations: http://localhost:8091
     payments: http://localhost:8094
+    transit: http://localhost:8099

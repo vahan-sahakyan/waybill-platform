@@ -1,0 +1,14 @@
+# for `make run`, against the database and broker from `make deps`
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5442/transit
+    username: transit
+    password: transit
+  kafka:
+    bootstrap-servers: localhost:9192
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8096/realms/waybill
+          jwk-set-uri: http://localhost:8096/realms/waybill/protocol/openid-connect/certs
