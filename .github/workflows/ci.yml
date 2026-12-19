@@ -33,6 +33,7 @@ jobs:
       - run: make demo
       - run: make obs obs-demo
       - run: make restore-drill
+      - run: make import-demo
       - if: failure()
         run: docker compose logs
 

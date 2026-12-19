@@ -25,7 +25,7 @@ demo: ## walk through the failures, after make up
 import-demo: ## rates from an oracle database, killed half way and started again
 	bash demo/rate-import.sh
 
-load-trucks: ## 2,000 positions a second: make load-trucks MINUTES=30
+load-trucks: ## 2,000 positions a second, deletes the trips there are: make load-trucks MINUTES=30
 	bash load/trucks.sh
 
 load: ## a million declarations, then the list query with and without its index
