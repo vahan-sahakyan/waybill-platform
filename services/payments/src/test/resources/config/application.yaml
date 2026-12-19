@@ -1,0 +1,13 @@
+# no kafka in these tests
+spring:
+  kafka:
+    admin:
+      auto-create: false
+    listener:
+      auto-startup: false
+
+waybill:
+  outbox:
+    every: 1h
+  bank:
+    secret: test-secret

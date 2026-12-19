@@ -1,0 +1,27 @@
+server:
+  port: 8094
+
+spring:
+  application:
+    name: payments
+  kafka:
+    consumer:
+      group-id: payments
+      # a new group starts with what is already waiting, not with what comes next
+      auto-offset-reset: earliest
+      properties:
+        # finds a topic or partition created after this service started, the default is 5 minutes
+        metadata.max.age.ms: 10000
+    producer:
+      # the relay holds a connection while it waits, so it gives up early and tries again
+      properties:
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
+  mvc:
+    problemdetails:
+      enabled: true
+
+waybill:
+  outbox:
+    every: 200ms
