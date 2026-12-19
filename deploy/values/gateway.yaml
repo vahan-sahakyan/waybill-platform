@@ -9,3 +9,4 @@ env:
   WAYBILL_ROUTES_DECLARATIONS: http://declarations:8091
   WAYBILL_ROUTES_PAYMENTS: http://payments:8094
   WAYBILL_ROUTES_TRANSIT: http://transit:8099
+  WAYBILL_ROUTES_NOTICES: http://notices:8089

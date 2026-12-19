@@ -118,6 +118,12 @@ class EventsTest extends ApiTest {
         await().atMost(SOON).until(() -> status(id).equals("RELEASED"));
         assertThat(ApiTest.<List<String>>read(view(id), "$.history[*].to"))
                 .containsExactly("DRAFT", "LODGED", "ASSESSED", "PAID", "RELEASED");
+        assertThat(
+                        count(
+                                "SELECT count(*) FROM outbox WHERE topic = 'goods.released' AND key = '"
+                                        + id
+                                        + "'"))
+                .isEqualTo(1);
     }
 
     private void paid(UUID id) {

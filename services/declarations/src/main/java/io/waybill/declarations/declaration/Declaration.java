@@ -140,13 +140,18 @@ public class Declaration {
         tariffVersion = duty.tariffVersion();
     }
 
-    /** Nothing stands between paying and getting the goods, so both moves happen together. */
-    public void paid() {
+    /**
+     * Nothing stands between paying and getting the goods, so both moves happen together.
+     *
+     * @return false when it was released before
+     */
+    public boolean paid() {
         if (status == Status.RELEASED) {
-            return;
+            return false;
         }
         become(Status.PAID, SYSTEM, null);
         become(Status.RELEASED, SYSTEM, null);
+        return true;
     }
 
     public void reject(String officer, String reason) {

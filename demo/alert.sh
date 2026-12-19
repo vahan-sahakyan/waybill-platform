@@ -17,10 +17,10 @@ mail() { # wanted subject: waits up to three minutes
 say "Prometheus sees every service"
 for _ in $(seq 30); do
 	up=$(curl -s http://localhost:9190/api/v1/query --data-urlencode 'query=count(up{job="waybill"} == 1)' | jq -r '.data.result[0].value[1]')
-	[[ $up == 6 ]] && break
+	[[ $up == 7 ]] && break
 	sleep 1
 done
-expect "up" 6 "$up"
+expect "up" 7 "$up"
 
 say "Kafka stops, a trader lodges"
 curl -s -X DELETE "$MAILS/messages" >/dev/null

@@ -1,6 +1,7 @@
 package io.waybill.declarations.review;
 
 import io.waybill.contracts.DeclarationAssessed;
+import io.waybill.contracts.GoodsReleased;
 import io.waybill.contracts.RiskAssessed.Lane;
 import io.waybill.declarations.declaration.Declaration;
 import io.waybill.declarations.declaration.DeclarationRepository;
@@ -8,6 +9,7 @@ import io.waybill.declarations.declaration.Duty;
 import io.waybill.declarations.declaration.Line;
 import io.waybill.declarations.declaration.NoSuchDeclarationException;
 import io.waybill.messaging.Outbox;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -74,7 +76,14 @@ class ReviewService {
 
     @Transactional
     public void paid(UUID id) {
-        get(id).paid();
+        var declaration = get(id);
+        if (declaration.paid()) {
+            outbox.add(
+                    GoodsReleased.TOPIC,
+                    id,
+                    new GoodsReleased(
+                            id, declaration.traderId(), declaration.totalDuty(), Instant.now()));
+        }
     }
 
     @Transactional

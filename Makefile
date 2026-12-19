@@ -13,7 +13,7 @@ clean: ## stop and delete the data
 	$(ALL) down -v
 
 deps: ## only what the services need
-	docker compose up -d --wait postgres kafka keycloak elasticsearch files
+	docker compose up -d --wait postgres kafka keycloak elasticsearch files rabbitmq mail
 
 run: deps ## one service from source: make run S=tariff
 	./mvnw -q -pl services/$(S) -am install -DskipTests
@@ -57,7 +57,7 @@ fmt: ## format the code
 	./mvnw -q spotless:apply
 
 logs:
-	docker compose logs -f gateway declarations tariff risk payments transit
+	docker compose logs -f gateway declarations tariff risk payments transit notices
 
 cluster-test: ## this checkout in a throwaway k3d cluster, with a good and a bad rollout
 	bash deploy/test.sh
@@ -80,7 +80,7 @@ cluster-up: ## k3d cluster, kept in sync by argo cd
 	kubectl -n argocd rollout status deploy/argocd-repo-server --timeout=300s
 	kubectl apply -f $(GITOPS)/bootstrap/root.yaml
 	kubectl -n argocd wait app/root --for=jsonpath='{.status.operationState.phase}'=Succeeded --timeout=1800s
-	for s in declarations tariff risk payments transit gateway; do \
+	for s in declarations tariff risk payments transit notices gateway; do \
 		kubectl -n waybill wait --for=create deploy/$$s --timeout=300s && \
 		kubectl -n waybill rollout status deploy/$$s --timeout=300s || exit 1; done
 
