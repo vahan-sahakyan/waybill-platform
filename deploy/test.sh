@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# installs this checkout into a throwaway k3d cluster and tries a good and a bad rollout
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+CLUSTER=waybill-test
+SERVICES="declarations tariff risk payments"
+export DECLARATIONS=http://declarations.localhost:8090 PAYMENTS=http://payments.localhost:8090
+# an own file, so the current context of kubectl stays what it was
+KUBECONFIG=$(mktemp)
+export KUBECONFIG
+
+finish() {
+	local code=$?
+	if [[ $code != 0 ]]; then
+		kubectl -n waybill get pods,httproute || true
+		kubectl -n waybill get events --sort-by=.lastTimestamp | tail -30 || true
+		for s in $SERVICES; do kubectl -n waybill logs "deploy/$s" --tail=30 || true; done
+	fi
+	[[ -n "${KEEP:-}" ]] || k3d cluster delete $CLUSTER >/dev/null 2>&1
+	rm -f "$KUBECONFIG"
+	exit $code
+}
+trap finish EXIT
+
+k3d cluster create $CLUSTER --config deploy/k3d.yaml --kubeconfig-update-default=false --wait
+k3d kubeconfig get $CLUSTER >"$KUBECONFIG"
+docker compose build $SERVICES
+# shellcheck disable=SC2086
+k3d image import -c $CLUSTER $(printf 'waybill-%s:latest ' $SERVICES)
+
+kubectl wait --for=create crd/httproutes.gateway.networking.k8s.io --timeout=180s
+kubectl wait --for=condition=Established crd/httproutes.gateway.networking.k8s.io --timeout=60s
+kubectl -n waybill apply -f deploy/test-secrets.yaml
+helm -n waybill install infra deploy/infra --wait --timeout 5m
+for s in $SERVICES; do
+	helm -n waybill install "$s" deploy/service -f "deploy/values/$s.yaml" \
+		--set image.repository="waybill-$s" --set image.tag=latest
+done
+for s in $SERVICES; do kubectl -n waybill rollout status "deploy/$s" --timeout=180s; done
+for _ in $(seq 60); do
+	[[ $(curl -s -o /dev/null -w '%{http_code}' "$DECLARATIONS/actuator/health") == 200 ]] && break
+	sleep 1
+done
+
+bash demo/3-payments.sh
+bash demo/rollout.sh

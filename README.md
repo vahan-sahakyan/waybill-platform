@@ -6,7 +6,7 @@ A learning project about keeping data correct when things fail or happen at the 
 
 Deployment state lives in [waybill-gitops](https://github.com/vahan-sahakyan/waybill-gitops).
 
-**Status:** a declaration goes all the way from draft to released goods in Docker Compose. Deployment comes next.
+**Status:** a declaration goes all the way from draft to released goods in Docker Compose and in a local Kubernetes cluster. A merge to `main` deploys itself.
 
 ## What it shows
 
@@ -22,6 +22,8 @@ Deployment state lives in [waybill-gitops](https://github.com/vahan-sahakyan/way
 | The bank repeats, splits, loses or reorders payments | Every declaration is paid once | [ADR 5](docs/adr/0005-matching-payments.md) |
 | A trader has 200,000 declarations | Filtering them: 124 ms without the right index, 0.1 ms with it | [Performance](docs/performance.md) |
 | Every query hangs | 503 after 2 seconds instead of 30, recovers by itself | [Performance](docs/performance.md) |
+| A new version goes out under load | No failed request | [ADR 6](docs/adr/0006-deployment.md) |
+| The new version cannot start | It gets no requests, the old one keeps answering | [ADR 6](docs/adr/0006-deployment.md) |
 | Rates change later | Assessed duty keeps its rate and tariff version | `declaration_line` |
 | Something fails halfway through a move | Neither the status nor the audit row is saved | `Declaration.become` |
 
@@ -42,6 +44,23 @@ make replay TOPIC=declaration.lodged   # send dead letters again
 ```
 
 The databases are created on the first start only: after pulling a new service, run `make clean` once.
+
+## In a cluster
+
+Needs `k3d`, `kubectl` and `helm`, about 3 GB of memory.
+
+```bash
+make cluster-test   # this checkout in a throwaway cluster, with a good and a bad rollout
+make cluster-up     # what waybill-gitops says, kept in sync by Argo CD
+make cluster-demo   # the payment failures, against that cluster
+make cluster-down
+```
+
+```
+merge to main -> tests, demos, a rollout in k3d -> images pushed -> [deploy] commit in waybill-gitops -> Argo CD
+```
+
+Going back is `git revert` of the `[deploy]` commit. The services answer on `http://declarations.localhost:8090` and `http://payments.localhost:8090`.
 
 ## API
 
@@ -103,6 +122,7 @@ declarations <------ duty.paid ------- payments
 | `demo` | scripts behind `make demo` |
 | `load` | scripts behind `make load` |
 | `docs/adr` | decisions and what they cost |
+| `deploy` | Helm charts, settings per service, the k3d cluster |
 | `infrastructure` | files mounted into local containers |
 
 Each service has its own database and user, and does not start without its `SPRING_DATASOURCE_*` settings. The `local` profile has them for development; use it when starting from the IDE. Flyway migrations live in `src/main/resources/db/migration`.

@@ -1,0 +1,4 @@
+apiVersion: v2
+name: service
+description: One waybill service. The release name is the service's name
+version: 0.1.0

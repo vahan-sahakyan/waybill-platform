@@ -2,7 +2,7 @@
 # what a bank can do wrong
 source "$(dirname "$0")/lib.sh"
 
-PAYMENTS=http://localhost:8094
+PAYMENTS=${PAYMENTS:-http://localhost:8094}
 SECRET=local-bank-secret
 TODAY=$(date -u +%F)
 

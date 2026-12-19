@@ -1,0 +1,35 @@
+# one node; the services answer on http://<service>.localhost:8090
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+image: rancher/k3s:v1.33.6-k3s1
+ports:
+  - port: 127.0.0.1:8090:80
+    nodeFilters: [loadbalancer]
+files:
+  # k3s brings traefik; this turns on its gateway api support
+  - description: traefik settings
+    destination: /var/lib/rancher/k3s/server/manifests/traefik-gateway.yaml
+    nodeFilters: ["server:*"]
+    source: |
+      apiVersion: helm.cattle.io/v1
+      kind: HelmChartConfig
+      metadata:
+        name: traefik
+        namespace: kube-system
+      spec:
+        valuesContent: |-
+          providers:
+            kubernetesGateway:
+              enabled: true
+          gateway:
+            enabled: false
+  - description: the namespace refuses pods that run as root
+    destination: /var/lib/rancher/k3s/server/manifests/waybill.yaml
+    nodeFilters: ["server:*"]
+    source: |
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: waybill
+        labels:
+          pod-security.kubernetes.io/enforce: restricted

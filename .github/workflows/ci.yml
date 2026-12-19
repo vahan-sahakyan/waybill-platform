@@ -32,3 +32,64 @@ jobs:
       - run: make demo
       - if: failure()
         run: docker compose logs
+
+  cluster:
+    runs-on: ubuntu-latest
+    env:
+      K3D: v5.8.3
+      K3D_SHA256: dbaa79a76ace7f4ca230a1ff41dc7d8a5036a8ad0309e9c54f9bf3836dbe853e
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          curl -fsSLo k3d "https://github.com/k3d-io/k3d/releases/download/$K3D/k3d-linux-amd64"
+          echo "$K3D_SHA256  k3d" | sha256sum -c
+          sudo install k3d /usr/local/bin/k3d && rm k3d
+      - run: make cluster-test
+
+  # images and charts of this commit go to the deployment repo together, by one commit
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [test, compose, cluster]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGES: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: platform
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/waybill-gitops
+          ssh-key: ${{ secrets.GITOPS_DEPLOY_KEY }}
+          path: gitops
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: build, push, write the digests down
+        run: |
+          for s in declarations tariff risk payments; do
+            docker buildx build platform --build-arg SERVICE=$s --platform linux/amd64,linux/arm64 \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --tag "$IMAGES/$s:$GITHUB_SHA" --push --metadata-file image.json
+            DIGEST=$(jq -er '."containerimage.digest"' image.json) \
+              yq -i '.image.digest = strenv(DIGEST)' "gitops/envs/local/$s.yaml"
+          done
+      - name: commit
+        working-directory: gitops
+        run: |
+          export REPO="https://github.com/$GITHUB_REPOSITORY.git"
+          # one at a time: yq -i writes all its files into the first one
+          for app in infra services; do
+            yq -i '(.. | select(has("repoURL") and .repoURL == strenv(REPO))).targetRevision = strenv(GITHUB_SHA)' "apps/$app.yaml"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "[deploy] ${GITHUB_SHA::7}"
+          git push

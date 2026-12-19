@@ -1,4 +1,4 @@
-.PHONY: up down clean deps run demo load replay test fmt logs
+.PHONY: up down clean deps run demo load replay test fmt logs cluster-test cluster-up cluster-demo cluster-down argocd
 
 up: ## build and start everything
 	docker compose up -d --build --wait
@@ -33,3 +33,38 @@ fmt: ## format the code
 
 logs:
 	docker compose logs -f declarations tariff risk payments
+
+cluster-test: ## this checkout in a throwaway k3d cluster, with a good and a bad rollout
+	bash deploy/test.sh
+
+# the rest runs what waybill-gitops says, not this checkout
+ARGOCD = v3.6.7
+GITOPS = https://raw.githubusercontent.com/vahan-sahakyan/waybill-gitops/main
+ON_CLUSTER = DECLARATIONS=http://declarations.localhost:8090 PAYMENTS=http://payments.localhost:8090
+
+cluster-up: ## k3d cluster, kept in sync by argo cd
+	k3d cluster create waybill --config deploy/k3d.yaml --wait
+	kubectl create namespace openbao
+	openssl rand 32 | kubectl -n openbao create secret generic openbao-unseal --from-file=key=/dev/stdin
+	curl -fsSL $(GITOPS)/bootstrap/local-seed.env | kubectl -n openbao create secret generic openbao-seed --from-env-file=/dev/stdin
+	kubectl create namespace argocd
+	kubectl -n argocd apply --server-side -f https://raw.githubusercontent.com/argoproj/argo-cd/$(ARGOCD)/manifests/install.yaml
+	kubectl wait --for=condition=Established crd/applications.argoproj.io --timeout=60s
+	kubectl apply --server-side --field-manager=waybill -f $(GITOPS)/bootstrap/argocd.yaml
+	kubectl -n argocd rollout restart statefulset/argocd-application-controller
+	kubectl -n argocd rollout status deploy/argocd-repo-server --timeout=300s
+	kubectl apply -f $(GITOPS)/bootstrap/root.yaml
+	kubectl -n argocd wait app/root --for=jsonpath='{.status.operationState.phase}'=Succeeded --timeout=900s
+	for s in declarations tariff risk payments; do \
+		kubectl -n waybill wait --for=create deploy/$$s --timeout=300s && \
+		kubectl -n waybill rollout status deploy/$$s --timeout=300s || exit 1; done
+
+cluster-demo: ## the payment failures, against the cluster
+	$(ON_CLUSTER) bash demo/3-payments.sh
+
+argocd: ## argo cd on https://localhost:9443, user admin
+	@kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
+	kubectl -n argocd port-forward svc/argocd-server 9443:443
+
+cluster-down: ## delete the cluster and its data
+	k3d cluster delete waybill
