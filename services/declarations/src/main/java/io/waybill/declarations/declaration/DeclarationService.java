@@ -1,0 +1,81 @@
+package io.waybill.declarations.declaration;
+
+import java.util.List;
+import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Limit;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** What a trader can do with their own declarations. */
+@Service
+public class DeclarationService {
+
+    private static final int PAGE_SIZE = 50;
+
+    private final DeclarationRepository declarations;
+
+    DeclarationService(DeclarationRepository declarations) {
+        this.declarations = declarations;
+    }
+
+    record Created(UUID id, boolean isNew) {}
+
+    /**
+     * Safe to repeat: the unique constraint decides, not a check beforehand, so two simultaneous
+     * requests also end with one declaration. Not transactional on purpose: after the constraint
+     * fails, its transaction is unusable and the lookup needs a new one.
+     */
+    Created create(String traderId, String clientRef, List<Line> lines) {
+        try {
+            var draft = Declaration.draft(traderId, clientRef, lines);
+            return new Created(declarations.saveAndFlush(draft).id(), true);
+        } catch (DataIntegrityViolationException e) {
+            return declarations
+                    .findByTraderIdAndClientRef(traderId, clientRef)
+                    .map(existing -> new Created(existing.id(), false))
+                    .orElseThrow(() -> e);
+        }
+    }
+
+    @Transactional
+    public void edit(String traderId, UUID id, long expectedVersion, List<Line> lines) {
+        var declaration = own(traderId, id);
+        if (declaration.version() != expectedVersion) {
+            throw new ChangedMeanwhileException(expectedVersion, declaration.version());
+        }
+        declaration.edit(lines);
+    }
+
+    @Transactional
+    public void lodge(String traderId, UUID id) {
+        own(traderId, id).lodge();
+    }
+
+    @Transactional
+    public void cancel(String traderId, UUID id) {
+        own(traderId, id).cancel();
+    }
+
+    @Transactional(readOnly = true)
+    public DeclarationView view(String user, boolean officer, UUID id) {
+        return DeclarationView.of(officer ? get(id) : own(user, id));
+    }
+
+    @Transactional(readOnly = true)
+    List<DeclarationSummary> page(String traderId, Status status, UUID after) {
+        return declarations.page(traderId, status, after, Limit.of(PAGE_SIZE));
+    }
+
+    // someone else's declaration looks like a missing one, so ids cannot be probed
+    private Declaration own(String traderId, UUID id) {
+        return declarations
+                .findById(id)
+                .filter(d -> d.traderId().equals(traderId))
+                .orElseThrow(() -> new NoSuchDeclarationException(id));
+    }
+
+    private Declaration get(UUID id) {
+        return declarations.findById(id).orElseThrow(() -> new NoSuchDeclarationException(id));
+    }
+}
