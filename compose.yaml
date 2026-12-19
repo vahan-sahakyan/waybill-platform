@@ -16,6 +16,7 @@ services:
       TARIFF_PASSWORD: tariff
       RISK_PASSWORD: risk
       PAYMENTS_PASSWORD: payments
+      TRANSIT_PASSWORD: transit
       KEYCLOAK_PASSWORD: keycloak
     ports: ["127.0.0.1:5442:5432"]
     volumes:
@@ -135,6 +136,7 @@ services:
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/waybill/protocol/openid-connect/certs
       WAYBILL_ROUTES_DECLARATIONS: http://declarations:8091
       WAYBILL_ROUTES_PAYMENTS: http://payments:8094
+      WAYBILL_ROUTES_TRANSIT: http://transit:8099
     ports: ["127.0.0.1:8095:8095"]
     mem_limit: 512m
     healthcheck:
@@ -240,6 +242,44 @@ services:
       test: ["CMD", "wget", "-qO-", "http://localhost:8093/actuator/health/readiness"]
       interval: 5s
       start_period: 60s
+
+  transit:
+    build:
+      context: .
+      args:
+        SERVICE: transit
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/transit
+      SPRING_DATASOURCE_USERNAME: transit
+      SPRING_DATASOURCE_PASSWORD: transit
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8096/realms/waybill
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/waybill/protocol/openid-connect/certs
+    ports: ["127.0.0.1:8099:8099"]
+    mem_limit: 512m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8099/actuator/health/readiness"]
+      interval: 5s
+      start_period: 60s
+
+  # pretends to be many trucks, only with `make load-trucks`
+  trucks:
+    profiles: [load]
+    build:
+      context: .
+      args:
+        SERVICE: trucks
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      WAYBILL_TRUCKS_COUNT: ${TRUCKS:-120000}
+      WAYBILL_TRUCKS_MINUTES: ${MINUTES:-1}
+    mem_limit: 512m
 
   # the rest only with `make obs`
   prometheus:

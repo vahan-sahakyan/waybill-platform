@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: trucks
+  kafka:
+    producer:
+      # wait a little for more: thousands of small messages go out as a few large ones
+      properties:
+        linger.ms: 50
+        batch.size: 65536
+
+waybill:
+  trucks:
+    count: 120000
+    minutes: 1

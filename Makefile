@@ -1,6 +1,6 @@
 OBS = docker compose --profile obs
 
-.PHONY: obs obs-demo alerts-test backup restore-drill up down clean deps run demo load replay test fmt logs cluster-test cluster-up cluster-demo cluster-down argocd
+.PHONY: load-trucks obs obs-demo alerts-test backup restore-drill up down clean deps run demo load replay test fmt logs cluster-test cluster-up cluster-demo cluster-down argocd
 
 up: ## build and start everything
 	docker compose up -d --build --wait
@@ -20,6 +20,9 @@ run: deps ## one service from source: make run S=tariff
 
 demo: ## walk through the failures, after make up
 	@set -e; for d in demo/[0-9]*.sh; do bash $$d; done
+
+load-trucks: ## 2,000 positions a second: make load-trucks MINUTES=30
+	bash load/trucks.sh
 
 load: ## a million declarations, then the list query with and without its index
 	bash load/run.sh
@@ -50,7 +53,7 @@ fmt: ## format the code
 	./mvnw -q spotless:apply
 
 logs:
-	docker compose logs -f gateway declarations tariff risk payments
+	docker compose logs -f gateway declarations tariff risk payments transit
 
 cluster-test: ## this checkout in a throwaway k3d cluster, with a good and a bad rollout
 	bash deploy/test.sh
@@ -73,7 +76,7 @@ cluster-up: ## k3d cluster, kept in sync by argo cd
 	kubectl -n argocd rollout status deploy/argocd-repo-server --timeout=300s
 	kubectl apply -f $(GITOPS)/bootstrap/root.yaml
 	kubectl -n argocd wait app/root --for=jsonpath='{.status.operationState.phase}'=Succeeded --timeout=900s
-	for s in declarations tariff risk payments gateway; do \
+	for s in declarations tariff risk payments transit gateway; do \
 		kubectl -n waybill wait --for=create deploy/$$s --timeout=300s && \
 		kubectl -n waybill rollout status deploy/$$s --timeout=300s || exit 1; done
 

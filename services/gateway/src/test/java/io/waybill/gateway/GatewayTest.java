@@ -47,6 +47,7 @@ class GatewayTest {
                 () -> "http://localhost:" + SERVICE.getAddress().getPort());
         // nothing listens there
         registry.add("waybill.routes.payments", () -> "http://localhost:1");
+        registry.add("waybill.routes.transit", () -> "http://localhost:1");
     }
 
     /** Answers with what it got: method, path, token and body. */
