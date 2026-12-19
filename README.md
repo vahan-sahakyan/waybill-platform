@@ -31,6 +31,8 @@ Deployment state lives in [waybill-gitops](https://github.com/vahan-sahakyan/way
 | A trader uploads another file than announced | The bucket refuses, the file never passes through the service | [ADR 9](docs/adr/0009-documents.md) |
 | Kafka is gone for a minute | Somebody gets a mail that says where to look, and another when it is over | [ADR 10](docs/adr/0010-alerts-and-restore.md) |
 | `TRUNCATE` in the wrong window | Back to the second before | [ADR 10](docs/adr/0010-alerts-and-restore.md) |
+| The import of new rates is killed half way | Started again, it reads only the rest, and publishes when all of it is there | [ADR 12](docs/adr/0012-rate-import.md) |
+| The old system has wrong rows | Set aside with the reason. More than 1 percent, and nothing is published | [ADR 12](docs/adr/0012-rate-import.md) |
 | Rates change later | Assessed duty keeps its rate and tariff version | `declaration_line` |
 | Something fails halfway through a move | Neither the status nor the audit row is saved | `Declaration.become` |
 
@@ -44,6 +46,7 @@ make demo    # the problems above, against the running services
 make obs     # grafana on :3010, prometheus on :9190, alert mails on :8098
 make obs-demo       # kafka stops, and a mail arrives
 make restore-drill  # delete everything, restore it, count
+make import-demo    # rates from an Oracle database, killed half way. Needs 2 GB more
 make load    # a million declarations, then the list query with and without its index
 make test    # formatting and tests
 make fmt     # format the code
@@ -135,7 +138,7 @@ declarations <------ duty.paid ------- payments
 |---|---|
 | `services/gateway` | the public door: tokens, limits, routes |
 | `services/declarations` | declarations, their states and audit trail |
-| `services/tariff` | duty rates and their versions |
+| `services/tariff` | duty rates and their versions, and the job that imports them |
 | `services/risk` | rules that pick a lane |
 | `services/payments` | what is owed, what the bank sent, the nightly comparison |
 | `contracts` | the events between services, nothing else |
