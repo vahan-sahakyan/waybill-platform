@@ -1,0 +1,14 @@
+server:
+  port: 8093
+
+spring:
+  application:
+    name: risk
+  kafka:
+    consumer:
+      group-id: risk
+      # a new group starts with what is already waiting, not with what comes next
+      auto-offset-reset: earliest
+      properties:
+        # finds a topic or partition created after this service started, the default is 5 minutes
+        metadata.max.age.ms: 10000
