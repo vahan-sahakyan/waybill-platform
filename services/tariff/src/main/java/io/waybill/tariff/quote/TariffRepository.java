@@ -5,7 +5,7 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.OptionalLong;
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -18,9 +18,8 @@ class TariffRepository {
         this.jdbc = jdbc;
     }
 
-    OptionalLong versionInForce(LocalDate date) {
-        return jdbc
-                .sql(
+    Optional<Long> versionInForce(LocalDate date) {
+        return jdbc.sql(
                         """
                         SELECT id FROM tariff_version
                         WHERE published_at IS NOT NULL AND valid_from <= :date
@@ -29,9 +28,7 @@ class TariffRepository {
                         """)
                 .param("date", date)
                 .query(Long.class)
-                .stream()
-                .mapToLong(Long::longValue)
-                .findFirst();
+                .optional();
     }
 
     /** One query however many lines the request has. */

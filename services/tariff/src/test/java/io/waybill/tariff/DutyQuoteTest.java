@@ -3,6 +3,7 @@ package io.waybill.tariff;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.zaxxer.hikari.HikariDataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -26,6 +27,7 @@ class DutyQuoteTest {
 
     @Autowired MockMvcTester mvc;
     @Autowired JdbcClient jdbc;
+    @Autowired HikariDataSource pool;
 
     long january;
     long march;
@@ -150,6 +152,15 @@ class DutyQuoteTest {
             })
     void refusesAnInvalidRequest(String body) {
         assertProblem(post(body), HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void returnsItsConnectionsToThePool() {
+        int before = pool.getHikariPoolMXBean().getActiveConnections();
+
+        assertThat(quote("2026-03-15", line(1, "0901.21", "BR", "10"))).hasStatusOk();
+
+        assertThat(pool.getHikariPoolMXBean().getActiveConnections()).isEqualTo(before);
     }
 
     @Test
