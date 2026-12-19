@@ -17,6 +17,7 @@
 ## Bad rows
 
 - A row that cannot be read is set aside with the reason, in `rejected_rate`. The rest goes on
+- The same goods and origin twice: the first one counts, the second is set aside. Found with `ON CONFLICT`, because after an error Postgres takes nothing more in that transaction, not even the note about it
 - More than one in a hundred, and nothing is published: then it is not a typo
 - All of them are listed at once. After a correction the same job reads everything again
 - Accepted and rejected together must be as many as there are in Oracle

@@ -1,12 +1,12 @@
 package io.waybill.tariff.rateimport;
 
 import java.time.LocalDate;
+import java.util.List;
 import org.springframework.batch.core.listener.SkipListener;
 import org.springframework.batch.core.listener.StepExecutionListener;
 import org.springframework.batch.core.step.StepExecution;
 import org.springframework.batch.infrastructure.item.Chunk;
 import org.springframework.batch.infrastructure.item.ItemWriter;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /** A tariff version nobody can see yet, while it is filled. */
@@ -37,33 +37,36 @@ class Draft implements ItemWriter<NewRate>, SkipListener<OldRate, NewRate>, Step
         jdbc.update("DELETE FROM rejected_rate WHERE valid_from = ?", validFrom);
     }
 
+    /** The second rate for the same goods is found here: an error would undo the whole chunk. */
     @Override
-    public void write(Chunk<? extends NewRate> rates) {
-        jdbc.batchUpdate(
-                """
-                INSERT INTO tariff_rate (version_id, goods_code, origin, rate_percent)
-                SELECT id, ?, ?, ? FROM tariff_version WHERE valid_from = ? AND published_at IS NULL
-                """,
-                rates.getItems(),
-                rates.size(),
-                (statement, rate) -> {
-                    statement.setString(1, rate.goodsCode());
-                    statement.setString(2, rate.origin());
-                    statement.setBigDecimal(3, rate.percent());
-                    statement.setObject(4, validFrom);
-                });
+    public void write(Chunk<? extends NewRate> chunk) {
+        List<NewRate> rates = List.copyOf(chunk.getItems());
+        int[][] written =
+                jdbc.batchUpdate(
+                        """
+                        INSERT INTO tariff_rate (version_id, goods_code, origin, rate_percent)
+                        SELECT id, ?, ?, ? FROM tariff_version
+                        WHERE valid_from = ? AND published_at IS NULL
+                        ON CONFLICT DO NOTHING
+                        """,
+                        rates,
+                        rates.size(),
+                        (statement, rate) -> {
+                            statement.setString(1, rate.goodsCode());
+                            statement.setString(2, rate.origin());
+                            statement.setBigDecimal(3, rate.percent());
+                            statement.setObject(4, validFrom);
+                        });
+        for (int i = 0; i < rates.size(); i++) {
+            if (written[0][i] == 0) {
+                reject(rates.get(i).old(), "same goods and origin twice");
+            }
+        }
     }
 
     @Override
     public void onSkipInProcess(OldRate rate, Throwable e) {
         reject(rate, e.getMessage());
-    }
-
-    @Override
-    public void onSkipInWrite(NewRate rate, Throwable e) {
-        reject(
-                rate.old(),
-                e instanceof DuplicateKeyException ? "same goods and origin twice" : "not stored");
     }
 
     private void reject(OldRate rate, String reason) {

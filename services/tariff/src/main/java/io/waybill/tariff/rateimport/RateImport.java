@@ -23,7 +23,6 @@ import org.springframework.batch.infrastructure.repeat.RepeatStatus;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -142,7 +141,7 @@ class RateImport implements ApplicationRunner {
                 .writer(draft)
                 .faultTolerant()
                 // set aside, and counted at the end. Anything else stops the import
-                .skip(BadRateException.class, DuplicateKeyException.class)
+                .skip(BadRateException.class)
                 .skipLimit(Long.MAX_VALUE)
                 .skipListener(draft)
                 .listener((Object) draft)

@@ -120,7 +120,7 @@ class RateImportTest {
     void tooManyBadRowsAndNothingIsPublishedUntilTheyAreCorrected() throws Exception {
         rows(1, 90, NEXT_YEAR);
         for (int id = 91; id <= 100; id++) {
-            row(id, "0000%02d".formatted(id), "**", "free", NEXT_YEAR);
+            row(id, "%06d".formatted(id), "**", "free", NEXT_YEAR);
         }
 
         assertFails();
