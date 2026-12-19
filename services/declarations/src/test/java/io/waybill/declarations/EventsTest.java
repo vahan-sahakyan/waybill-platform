@@ -106,6 +106,24 @@ class EventsTest extends ApiTest {
                 .containsExactly("VEHICLE");
     }
 
+    @Test
+    void payingReleasesTheGoodsOnce() {
+        var id = lodge();
+        answer(id, "GREEN", "");
+        await().atMost(SOON).until(() -> status(id).equals("ASSESSED"));
+
+        paid(id);
+        paid(id);
+
+        await().atMost(SOON).until(() -> status(id).equals("RELEASED"));
+        assertThat(ApiTest.<List<String>>read(view(id), "$.history[*].to"))
+                .containsExactly("DRAFT", "LODGED", "ASSESSED", "PAID", "RELEASED");
+    }
+
+    private void paid(UUID id) {
+        kafka.send("duty.paid", id.toString(), "{\"declarationId\": \"" + id + "\"}").join();
+    }
+
     private UUID lodge() {
         var id = draft();
         assertThat(post("trader", "/v1/declarations/" + id + "/lodge")).hasStatusOk();
