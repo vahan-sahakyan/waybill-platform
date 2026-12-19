@@ -31,6 +31,8 @@ Deployment state lives in [waybill-gitops](https://github.com/vahan-sahakyan/way
 | A trader uploads another file than announced | The bucket refuses, the file never passes through the service | [ADR 9](docs/adr/0009-documents.md) |
 | Kafka is gone for a minute | Somebody gets a mail that says where to look, and another when it is over | [ADR 10](docs/adr/0010-alerts-and-restore.md) |
 | `TRUNCATE` in the wrong window | Back to the second before | [ADR 10](docs/adr/0010-alerts-and-restore.md) |
+| Trucks report 2,000 positions a second, some twice, some late | Each is stored once, a late one does not turn the truck back | [ADR 11](docs/adr/0011-transit.md) |
+| A truck leaves its route | One alert, however many positions say the same, closed when it is back | [ADR 11](docs/adr/0011-transit.md) |
 | The import of new rates is killed half way | Started again, it reads only the rest, and publishes when all of it is there | [ADR 12](docs/adr/0012-rate-import.md) |
 | The old system has wrong rows | Set aside with the reason. More than 1 percent, and nothing is published | [ADR 12](docs/adr/0012-rate-import.md) |
 | Rates change later | Assessed duty keeps its rate and tariff version | `declaration_line` |
@@ -41,13 +43,14 @@ Deployment state lives in [waybill-gitops](https://github.com/vahan-sahakyan/way
 Needs Docker. Tests and the IDE also need JDK 21.
 
 ```bash
-make up      # everything: the gateway on :8095, keycloak on :8096, the services behind on :8091 to :8094
+make up      # everything: the gateway on :8095, keycloak on :8096, the services behind on :8091 to :8094 and :8099
 make demo    # the problems above, against the running services
 make obs     # grafana on :3010, prometheus on :9190, alert mails on :8098
 make obs-demo       # kafka stops, and a mail arrives
 make restore-drill  # delete everything, restore it, count
 make import-demo    # rates from an Oracle database, killed half way. Needs 2 GB more
 make load    # a million declarations, then the list query with and without its index
+make load-trucks MINUTES=30   # 120,000 trucks, each reporting once a minute
 make test    # formatting and tests
 make fmt     # format the code
 make clean   # stop and delete the data
@@ -99,6 +102,9 @@ curl -H "Authorization: Bearer $TOKEN" localhost:8095/v1/declarations
 | `POST /v1/reviews/next` | officer | takes the oldest lodged one, 204 if none |
 | `POST /v1/reviews/{id}/assess` | the officer who took it | 503 if `tariff` is down, nothing changed |
 | `POST /v1/reviews/{id}/reject` | the officer who took it | needs a `reason` |
+| `POST /v1/transit/trips` | officer | a truck takes a route; 409 if it is on another trip |
+| `GET /v1/transit/trips/{id}`, `POST .../end` | officer | the trip and its alerts |
+| `GET /v1/transit/alerts` | officer | open alerts, oldest first |
 
 ```
 DRAFT -> LODGED -> UNDER_REVIEW -> ASSESSED -> PAID -> RELEASED
@@ -122,6 +128,7 @@ declarations -- declaration.lodged --> risk
 declarations <---- risk.assessed ----- risk
 declarations -- declaration.assessed -> payments
 declarations <------ duty.paid ------- payments
+trucks ------- truck.position -------> transit
 ```
 
 `risk` answers with a lane. Green is assessed without an officer, yellow and red wait in the officers' queue.
@@ -141,6 +148,8 @@ declarations <------ duty.paid ------- payments
 | `services/tariff` | duty rates and their versions, and the job that imports them |
 | `services/risk` | rules that pick a lane |
 | `services/payments` | what is owed, what the bank sent, the nightly comparison |
+| `services/transit` | where the trucks are, trips and alerts |
+| `services/trucks` | pretends to be many trucks |
 | `contracts` | the events between services, nothing else |
 | `libs/test-tokens` | signed tokens for tests |
 | `libs/messaging` | outbox, relay, retries and dead letters |

@@ -40,3 +40,17 @@ A bigger pool would not help here: the new connections would hang as well.
 | lost | nothing from before the chosen second |
 
 Most of it is the services starting. A bigger database adds the time to copy its files.
+
+## Truck positions
+
+`make load-trucks MINUTES=30`: 120,000 trucks, 2,000 positions a second, 1 in 100 sent twice, 1 in 100 five minutes old. One instance with 512 MB, on the same M1 Pro, next to all other services:
+
+| | |
+|---|---|
+| sent, without the repeated ones | 3,600,000 |
+| stored | 3,600,000 |
+| most messages waiting, looked at every 10 s | 1,069, half a second of work |
+| trucks on the wrong road, and alerts | 1,200 and 1,200 |
+| on disk | 345 MB |
+
+Stopped for a minute while 10,000 a second arrive, it then catches up with at least 46,000 a second. It was done before the 10 seconds of measuring were over.

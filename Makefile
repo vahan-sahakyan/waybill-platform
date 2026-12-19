@@ -22,6 +22,7 @@ run: deps ## one service from source: make run S=tariff
 demo: ## walk through the failures, after make up
 	@set -e; for d in demo/[0-9]*.sh; do bash $$d; done
 
+load-trucks: ## 2,000 positions a second, deletes the trips there are: make load-trucks MINUTES=30
 import-demo: ## rates from an oracle database, killed half way and started again
 	bash demo/rate-import.sh
 
