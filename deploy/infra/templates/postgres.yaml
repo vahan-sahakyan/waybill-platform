@@ -40,7 +40,7 @@ spec:
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef: {name: postgres, key: POSTGRES_PASSWORD}
-            {{- range list "declarations" "tariff" "risk" "payments" "transit" }}
+            {{- range list "declarations" "tariff" "risk" "payments" "transit" "notices" }}
             - name: {{ upper . }}_PASSWORD
               valueFrom:
                 secretKeyRef: {name: {{ . }}, key: SPRING_DATASOURCE_PASSWORD}

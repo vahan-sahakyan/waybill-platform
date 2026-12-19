@@ -17,6 +17,7 @@ services:
       RISK_PASSWORD: risk
       PAYMENTS_PASSWORD: payments
       TRANSIT_PASSWORD: transit
+      NOTICES_PASSWORD: notices
       KEYCLOAK_PASSWORD: keycloak
     ports: ["127.0.0.1:5442:5432"]
     volumes:
@@ -81,7 +82,7 @@ services:
   files:
     image: versity/versitygw:v1.12.0
     entrypoint: [sh, -c]
-    command: ["mkdir -p /data/documents && exec versitygw --quiet --health /health posix /data"]
+    command: ["mkdir -p /data/documents /data/certificates && exec versitygw --quiet --health /health posix /data"]
     environment:
       ROOT_ACCESS_KEY: documents
       ROOT_SECRET_KEY: local-documents-secret
@@ -137,6 +138,7 @@ services:
       WAYBILL_ROUTES_DECLARATIONS: http://declarations:8091
       WAYBILL_ROUTES_PAYMENTS: http://payments:8094
       WAYBILL_ROUTES_TRANSIT: http://transit:8099
+      WAYBILL_ROUTES_NOTICES: http://notices:8089
     ports: ["127.0.0.1:8095:8095"]
     mem_limit: 512m
     healthcheck:
@@ -268,6 +270,58 @@ services:
       interval: 5s
       start_period: 60s
 
+  rabbitmq:
+    image: rabbitmq:4.4.2-management-alpine
+    # its data belongs to this name
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: notices
+      RABBITMQ_DEFAULT_PASS: notices
+    ports: ["127.0.0.1:5682:5672", "127.0.0.1:15682:15672"]
+    volumes:
+      - rabbitmq:/var/lib/rabbitmq
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      start_period: 60s
+
+  notices:
+    build:
+      context: .
+      args:
+        SERVICE: notices
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/notices
+      SPRING_DATASOURCE_USERNAME: notices
+      SPRING_DATASOURCE_PASSWORD: notices
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: notices
+      SPRING_RABBITMQ_PASSWORD: notices
+      SPRING_MAIL_HOST: mail
+      WAYBILL_NOTICES_RETRYAFTER: 5s
+      WAYBILL_FILES_URL: http://files:7070
+      WAYBILL_FILES_ACCESSKEY: documents
+      WAYBILL_FILES_SECRETKEY: local-documents-secret
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8096/realms/waybill
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/waybill/protocol/openid-connect/certs
+    ports: ["127.0.0.1:8089:8089"]
+    mem_limit: 512m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8089/actuator/health/readiness"]
+      interval: 5s
+      start_period: 60s
+
   # pretends to be many trucks, only with `make load-trucks`
   trucks:
     profiles: [load]
@@ -360,16 +414,17 @@ services:
       start_period: 60s
 
   # catches every mail and shows it on :8098, nothing is sent
+  # catches every mail and shows it, nothing is sent
   mail:
-    profiles: [obs]
     image: axllent/mailpit:v1.35.1
-    ports: ["127.0.0.1:8098:8025"]
+    ports: ["127.0.0.1:8098:8025", "127.0.0.1:1035:1025"]
     mem_limit: 64m
     healthcheck:
       test: ["CMD", "/mailpit", "readyz"]
       interval: 5s
 
 volumes:
+  rabbitmq:
   postgres:
   backup:
   kafka:

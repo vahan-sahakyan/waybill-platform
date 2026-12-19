@@ -1,0 +1,73 @@
+server:
+  port: 8089
+
+spring:
+  application:
+    name: notices
+  datasource:
+    hikari:
+      connection-timeout: 2000
+  kafka:
+    consumer:
+      group-id: notices
+      auto-offset-reset: earliest
+      properties:
+        metadata.max.age.ms: 10000
+  rabbitmq:
+    connection-timeout: 2s
+    # the broker says when it has a message for good
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        concurrency: 4
+        # taken ahead of time, a message cannot be overtaken by a more urgent one
+        prefetch: 1
+        # a failed one goes to the waiting queue, not straight back to the front
+        default-requeue-rejected: false
+  mail:
+    port: 1025
+    properties:
+      # all three are endless by default
+      mail.smtp.connectiontimeout: 2000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+  mvc:
+    problemdetails:
+      enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          audiences: waybill
+          principal-claim-name: preferred_username
+          authorities-claim-name: roles
+          authority-prefix: ROLE_
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus
+  health:
+    # without them notices are late, and everything else works
+    mail:
+      enabled: false
+    rabbit:
+      enabled: false
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+waybill:
+  notices:
+    from: customs@waybill.example
+    retry-after: 1m
+    # a day, so a mail server can be down for a night
+    attempts: 1440
+  files:
+    region: us-east-1
+    bucket: certificates

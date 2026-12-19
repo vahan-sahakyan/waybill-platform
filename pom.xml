@@ -21,6 +21,7 @@
     <module>libs/test-tokens</module>
     <module>services/declarations</module>
     <module>services/gateway</module>
+    <module>services/notices</module>
     <module>services/payments</module>
     <module>services/risk</module>
     <module>services/tariff</module>

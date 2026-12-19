@@ -26,7 +26,7 @@ spec:
         - name: files
           image: {{ .Values.files.image }}
           # a folder is a bucket
-          command: [sh, -c, "mkdir -p /data/documents && exec versitygw --quiet --health /health posix /data"]
+          command: [sh, -c, "mkdir -p /data/documents /data/certificates && exec versitygw --quiet --health /health posix /data"]
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

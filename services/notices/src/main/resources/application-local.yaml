@@ -1,0 +1,27 @@
+# for `make run`, against what `make deps` starts
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5442/notices
+    username: notices
+    password: notices
+  kafka:
+    bootstrap-servers: localhost:9192
+  rabbitmq:
+    port: 5682
+    username: notices
+    password: notices
+  mail:
+    host: localhost
+    port: 1035
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8096/realms/waybill
+          jwk-set-uri: http://localhost:8096/realms/waybill/protocol/openid-connect/certs
+
+waybill:
+  files:
+    url: http://localhost:8097
+    access-key: documents
+    secret-key: local-documents-secret

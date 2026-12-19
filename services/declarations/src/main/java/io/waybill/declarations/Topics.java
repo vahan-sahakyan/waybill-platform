@@ -2,6 +2,7 @@ package io.waybill.declarations;
 
 import io.waybill.contracts.DeclarationAssessed;
 import io.waybill.contracts.DeclarationLodged;
+import io.waybill.contracts.GoodsReleased;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,7 +21,9 @@ class Topics {
                 topic(DeclarationLodged.TOPIC),
                 topic(DeclarationLodged.TOPIC + "-dlt"),
                 topic(DeclarationAssessed.TOPIC),
-                topic(DeclarationAssessed.TOPIC + "-dlt"));
+                topic(DeclarationAssessed.TOPIC + "-dlt"),
+                topic(GoodsReleased.TOPIC),
+                topic(GoodsReleased.TOPIC + "-dlt"));
     }
 
     private static NewTopic topic(String name) {
