@@ -4,11 +4,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class ReviewTest extends ApiTest {
+
+    @Autowired TransactionTemplate transactions;
 
     private static final String REJECT = "{\"reason\": \"wrong code\"}";
 
@@ -57,6 +62,25 @@ class ReviewTest extends ApiTest {
                         .toList();
         assertThat(taken).hasSize(10).doesNotHaveDuplicates();
         assertThat(results.stream().filter(r -> r.getResponse().getStatus() == 204)).hasSize(10);
+    }
+
+    @Test
+    void aDeclarationSomebodyIsTakingIsSkippedNotWaitedFor() {
+        var first = lodged();
+        var second = lodged();
+
+        var taken =
+                transactions.execute(tx -> {
+                    jdbc.sql("SELECT id FROM declaration WHERE id = ? FOR UPDATE")
+                            .param(first)
+                            .query(UUID.class)
+                            .single();
+                    // on another thread, or it would join this transaction
+                    return CompletableFuture.supplyAsync(() -> post("officer", "/v1/reviews/next"))
+                            .join();
+                });
+
+        assertThat(id(taken)).isEqualTo(second);
     }
 
     @Test

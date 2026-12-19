@@ -1,6 +1,7 @@
 package io.waybill.declarations;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -31,9 +32,8 @@ class TariffFailureTest extends ApiTest {
                                     threads.submit(
                                             () -> post("officer", "/v1/reviews/" + id + "/assess")))
                             .toList();
-            while (TARIFF.calls() < 20) {
-                Thread.sleep(5);
-            }
+            // more than the 5 connections: nobody holds one while waiting
+            await().atMost(Duration.ofSeconds(1)).until(() -> TARIFF.calls() == 20);
 
             long start = System.nanoTime();
             assertThat(get("trader", "/v1/declarations/" + ids.getFirst())).hasStatusOk();
