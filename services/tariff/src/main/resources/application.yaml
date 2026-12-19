@@ -1,0 +1,15 @@
+server:
+  port: 8092
+
+spring:
+  application:
+    name: tariff
+  jpa:
+    # flyway owns the schema, hibernate only checks it
+    hibernate:
+      ddl-auto: validate
+    # lazy loading outside a transaction fails instead of querying silently
+    open-in-view: false
+  mvc:
+    problemdetails:
+      enabled: true

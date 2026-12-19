@@ -1,0 +1,6 @@
+# for `make run`, against the database from `make db`
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5442/declarations
+    username: declarations
+    password: declarations
