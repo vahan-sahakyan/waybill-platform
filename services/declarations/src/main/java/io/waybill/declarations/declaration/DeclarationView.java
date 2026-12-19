@@ -1,5 +1,6 @@
 package io.waybill.declarations.declaration;
 
+import io.waybill.contracts.RiskAssessed.Lane;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -12,6 +13,8 @@ public record DeclarationView(
         String clientRef,
         Status status,
         long version,
+        Lane lane,
+        List<String> riskReasons,
         String officer,
         BigDecimal totalValue,
         BigDecimal totalDuty,
@@ -40,6 +43,8 @@ public record DeclarationView(
                 d.clientRef(),
                 d.status(),
                 d.version(),
+                d.lane(),
+                d.riskReasons(),
                 d.officerId(),
                 d.totalValue(),
                 d.totalDuty(),

@@ -24,4 +24,10 @@ class Assessment {
         var duty = tariff.duty(goods.lodgedOn(), goods.lines());
         reviews.assess(officer, id, duty);
     }
+
+    void assessGreen(UUID id) {
+        var goods = reviews.greenGoods(id);
+        var duty = tariff.duty(goods.lodgedOn(), goods.lines());
+        reviews.assessGreen(id, duty);
+    }
 }

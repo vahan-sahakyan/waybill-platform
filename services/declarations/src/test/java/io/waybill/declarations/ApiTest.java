@@ -48,7 +48,7 @@ abstract class ApiTest {
     @BeforeEach
     void startClean() {
         TARIFF.reset();
-        jdbc.sql("TRUNCATE declaration CASCADE").update();
+        jdbc.sql("TRUNCATE outbox, declaration CASCADE").update();
     }
 
     MvcTestResult send(String user, HttpMethod method, String uri, String body) {
@@ -93,9 +93,13 @@ abstract class ApiTest {
         return id(create("trader", UUID.randomUUID().toString()));
     }
 
+    /** Waiting for an officer, as if the risk service had answered yellow. */
     UUID lodged() {
         var id = draft();
         assertThat(post("trader", "/v1/declarations/" + id + "/lodge")).hasStatusOk();
+        jdbc.sql("UPDATE declaration SET lane = 'YELLOW', risk_reasons = '{}' WHERE id = ?")
+                .param(id)
+                .update();
         return id;
     }
 

@@ -1,5 +1,7 @@
 package io.waybill.declarations.declaration;
 
+import io.waybill.contracts.DeclarationLodged;
+import io.waybill.messaging.Outbox;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -14,9 +16,11 @@ public class DeclarationService {
     private static final int PAGE_SIZE = 50;
 
     private final DeclarationRepository declarations;
+    private final Outbox outbox;
 
-    DeclarationService(DeclarationRepository declarations) {
+    DeclarationService(DeclarationRepository declarations, Outbox outbox) {
         this.declarations = declarations;
+        this.outbox = outbox;
     }
 
     record Created(UUID id, boolean isNew) {}
@@ -49,7 +53,9 @@ public class DeclarationService {
 
     @Transactional
     public void lodge(String traderId, UUID id) {
-        own(traderId, id).lodge();
+        var declaration = own(traderId, id);
+        declaration.lodge();
+        outbox.add(DeclarationLodged.TOPIC, id, lodged(declaration));
     }
 
     @Transactional
@@ -65,6 +71,19 @@ public class DeclarationService {
     @Transactional(readOnly = true)
     List<DeclarationSummary> page(String traderId, Status status, UUID after) {
         return declarations.page(traderId, status, after, Limit.of(PAGE_SIZE));
+    }
+
+    private static DeclarationLodged lodged(Declaration d) {
+        return new DeclarationLodged(
+                d.id(),
+                d.traderId(),
+                d.lodgedAt(),
+                d.totalValue(),
+                d.lines().stream()
+                        .map(l ->
+                                new DeclarationLodged.Line(
+                                        l.goodsCode(), l.origin(), l.quantity(), l.customsValue()))
+                        .toList());
     }
 
     // someone else's declaration looks like a missing one, so ids cannot be probed

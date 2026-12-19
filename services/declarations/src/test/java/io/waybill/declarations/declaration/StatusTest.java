@@ -14,6 +14,7 @@ class StatusTest {
                     "DRAFT -> LODGED",
                     "DRAFT -> CANCELLED",
                     "LODGED -> UNDER_REVIEW",
+                    "LODGED -> ASSESSED",
                     "UNDER_REVIEW -> ASSESSED",
                     "UNDER_REVIEW -> REJECTED");
 

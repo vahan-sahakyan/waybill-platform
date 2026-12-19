@@ -1,0 +1,8 @@
+# for `make run`, against the database and broker from `make deps`
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5442/risk
+    username: risk
+    password: risk
+  kafka:
+    bootstrap-servers: localhost:9192

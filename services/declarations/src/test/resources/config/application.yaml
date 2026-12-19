@@ -1,4 +1,17 @@
+# no kafka, except in EventsTest
+spring:
+  kafka:
+    admin:
+      auto-create: false
+    listener:
+      auto-startup: false
+
+# tests run these when they need them
 waybill:
+  outbox:
+    every: 1h
+  green-lane:
+    every: 1h
   tariff:
     url: http://localhost:1
     read-timeout: 500ms

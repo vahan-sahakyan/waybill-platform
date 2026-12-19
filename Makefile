@@ -1,4 +1,4 @@
-.PHONY: up down clean db run demo test fmt logs
+.PHONY: up down clean deps run demo replay test fmt logs
 
 up: ## build and start everything
 	docker compose up -d --build --wait
@@ -9,14 +9,18 @@ down: ## stop, keep the data
 clean: ## stop and delete the data
 	docker compose down -v
 
-db: ## only postgres
-	docker compose up -d --wait postgres
+deps: ## only postgres and kafka
+	docker compose up -d --wait postgres kafka
 
-run: db ## one service from source: make run S=tariff
+run: deps ## one service from source: make run S=tariff
+	./mvnw -q -pl services/$(S) -am install -DskipTests
 	./mvnw -pl services/$(S) spring-boot:run -Dspring-boot.run.profiles=local
 
 demo: ## walk through the failures, after make up
 	@set -e; for d in demo/[0-9]*.sh; do bash $$d; done
+
+replay: ## send dead letters again: make replay TOPIC=declaration.lodged
+	bash infrastructure/kafka/replay.sh $(TOPIC)
 
 test: ## formatting and all tests, needs Docker
 	./mvnw -B verify
@@ -25,4 +29,4 @@ fmt: ## format the code
 	./mvnw -q spotless:apply
 
 logs:
-	docker compose logs -f declarations tariff
+	docker compose logs -f declarations tariff risk

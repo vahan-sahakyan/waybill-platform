@@ -6,7 +6,7 @@ A learning project about keeping data correct when things fail or happen at the 
 
 Deployment state lives in [waybill-gitops](https://github.com/vahan-sahakyan/waybill-gitops).
 
-**Status:** step 1 of 8, the `declarations` and `tariff` services. Risk checks, payments and deployment come next.
+**Status:** `declarations`, `tariff` and `risk` work together. Payments and deployment come next.
 
 ## What it shows
 
@@ -16,6 +16,9 @@ Deployment state lives in [waybill-gitops](https://github.com/vahan-sahakyan/way
 | Two people edit the same version | One wins, the other gets 412 | `If-Match` and `@Version` |
 | 20 officers ask for work at once | Nobody gets the same declaration, nobody waits | [ADR 1](docs/adr/0001-officer-queue-skip-locked.md) |
 | The tariff service hangs | 503 after 2 seconds, every other call still answers | [ADR 2](docs/adr/0002-no-transaction-around-remote-calls.md) |
+| Kafka is down when a trader lodges | Lodging works, the event goes out later | [ADR 3](docs/adr/0003-outbox.md) |
+| The same event arrives twice | The second one changes nothing | `Declaration.setLane`, `Decisions.decide` |
+| A message cannot be read | Set aside, the next one is not held up | [ADR 4](docs/adr/0004-retries-and-dead-letters.md) |
 | Rates change later | Assessed duty keeps its rate and tariff version | `declaration_line` |
 | Something fails halfway through a move | Neither the status nor the audit row is saved | `Declaration.become` |
 
@@ -24,14 +27,17 @@ Deployment state lives in [waybill-gitops](https://github.com/vahan-sahakyan/way
 Needs Docker. Tests and the IDE also need JDK 21.
 
 ```bash
-make up      # postgres, declarations on :8091, tariff on :8092
+make up      # postgres, kafka, declarations on :8091, tariff on :8092, risk on :8093
 make demo    # the problems above, against the running services
 make test    # formatting and tests
 make fmt     # format the code
 make clean   # stop and delete the data
 
-make run S=tariff   # one service from source, with its database
+make run S=tariff                      # one service from source, with postgres and kafka
+make replay TOPIC=declaration.lodged   # send dead letters again
 ```
+
+The databases are created on the first start only: after pulling a new service, run `make clean` once.
 
 ## API
 
@@ -50,9 +56,26 @@ Basic auth. Compose has the users `trader` and `officer`, each with its name as 
 
 ```
 DRAFT -> LODGED -> UNDER_REVIEW -> ASSESSED
-  |                     |
-  +-> CANCELLED         +-> REJECTED
+  |        |            |             ^
+  |        |            +-> REJECTED  |
+  |        +--- green lane -----------+
+  +-> CANCELLED
 ```
+
+## Events
+
+```
+declarations -- declaration.lodged --> risk
+declarations <---- risk.assessed ----- risk
+```
+
+`risk` answers with a lane. Green is assessed without an officer, yellow and red wait in the officers' queue.
+
+| Lane | When |
+|---|---|
+| Red | a vehicle |
+| Yellow | worth more than 10,000, or less than 1 per unit |
+| Green | everything else |
 
 ## Layout
 
@@ -60,6 +83,9 @@ DRAFT -> LODGED -> UNDER_REVIEW -> ASSESSED
 |---|---|
 | `services/declarations` | declarations, their states and audit trail |
 | `services/tariff` | duty rates and their versions |
+| `services/risk` | rules that pick a lane |
+| `contracts` | the events between services, nothing else |
+| `libs/messaging` | outbox, relay, retries and dead letters |
 | `demo` | scripts behind `make demo` |
 | `docs/adr` | decisions and what they cost |
 | `infrastructure` | files mounted into local containers |
