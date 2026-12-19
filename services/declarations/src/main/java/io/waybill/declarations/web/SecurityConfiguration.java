@@ -7,10 +7,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.crypto.factory.PasswordEncoderFactories;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration(proxyBeanMethods = false)
@@ -29,23 +25,11 @@ class SecurityConfiguration {
                                 .hasRole("TRADER")
                                 .anyRequest()
                                 .denyAll())
-                .httpBasic(withDefaults())
+                // the gateway checks tokens too, but nothing here relies on that
+                .oauth2ResourceServer(server -> server.jwt(withDefaults()))
                 // no cookies and no session, so there is nothing for csrf to protect
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .build();
-    }
-
-    @Bean
-    UserDetailsService users(UserProperties properties) {
-        var encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
-        return new InMemoryUserDetailsManager(
-                properties.users().stream()
-                        .map(u ->
-                                User.withUsername(u.name())
-                                        .password(encoder.encode(u.password()))
-                                        .roles(u.role())
-                                        .build())
-                        .toList());
     }
 }

@@ -7,3 +7,8 @@ kafka:
   image: apache/kafka:4.2.0
   memory: 768Mi
   storage: 2Gi
+
+keycloak:
+  image: quay.io/keycloak/keycloak:26.8.3
+  memory: 768Mi
+  url: http://login.localhost:8090

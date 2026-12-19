@@ -3,6 +3,7 @@ package io.waybill.declarations;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
+import io.waybill.testtokens.TestTokens;
 import java.io.UnsupportedEncodingException;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +31,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 @Import(PostgresConfiguration.class)
 abstract class ApiTest {
 
+    static final TestTokens TOKENS = new TestTokens();
     static final FakeTariff TARIFF = new FakeTariff();
 
     static final String LINE =
@@ -41,8 +43,9 @@ abstract class ApiTest {
     @Autowired JdbcClient jdbc;
 
     @DynamicPropertySource
-    static void tariff(DynamicPropertyRegistry registry) {
+    static void others(DynamicPropertyRegistry registry) {
         registry.add("waybill.tariff.url", TARIFF::url);
+        TOKENS.properties().forEach((name, value) -> registry.add(name, () -> value));
     }
 
     @BeforeEach
@@ -51,10 +54,14 @@ abstract class ApiTest {
         jdbc.sql("TRUNCATE outbox, declaration CASCADE").update();
     }
 
+    static String token(String user) {
+        return TOKENS.valid(user, user.startsWith("officer") ? "OFFICER" : "TRADER");
+    }
+
     MvcTestResult send(String user, HttpMethod method, String uri, String body) {
         return mvc.method(method)
                 .uri(uri)
-                .headers(h -> h.setBasicAuth(user, user))
+                .headers(h -> h.setBearerAuth(token(user)))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body)
                 .exchange();
@@ -82,7 +89,7 @@ abstract class ApiTest {
     MvcTestResult edit(UUID id, long version, String lines) {
         return mvc.put()
                 .uri("/v1/declarations/" + id)
-                .headers(h -> h.setBasicAuth("trader", "trader"))
+                .headers(h -> h.setBearerAuth(token("trader")))
                 .header("If-Match", String.valueOf(version))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"lines\": [" + lines + "]}")

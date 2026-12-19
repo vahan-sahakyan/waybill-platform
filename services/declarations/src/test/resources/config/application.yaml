@@ -5,6 +5,12 @@ spring:
       auto-create: false
     listener:
       auto-startup: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # nobody logs in, except in ApiTest
+          jwk-set-uri: http://localhost:1
 
 # tests run these when they need them
 waybill:
@@ -15,8 +21,3 @@ waybill:
   tariff:
     url: http://localhost:1
     read-timeout: 500ms
-  users:
-    - { name: trader, password: trader, role: TRADER }
-    - { name: trader2, password: trader2, role: TRADER }
-    - { name: officer, password: officer, role: OFFICER }
-    - { name: officer2, password: officer2, role: OFFICER }

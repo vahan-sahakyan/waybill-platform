@@ -1,0 +1,26 @@
+# who may call this service. Health checks come from the node and always get in
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ .Release.Name }}
+  policyTypes: [Ingress]
+  ingress:
+    {{- range .Values.callers }}
+    - from:
+        - podSelector:
+            matchLabels:
+              app: {{ . }}
+    {{- end }}
+    {{- if .Values.host }}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+    {{- end }}

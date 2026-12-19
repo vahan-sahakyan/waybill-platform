@@ -9,8 +9,8 @@ down: ## stop, keep the data
 clean: ## stop and delete the data
 	docker compose down -v
 
-deps: ## only postgres and kafka
-	docker compose up -d --wait postgres kafka
+deps: ## only postgres, kafka and keycloak
+	docker compose up -d --wait postgres kafka keycloak
 
 run: deps ## one service from source: make run S=tariff
 	./mvnw -q -pl services/$(S) -am install -DskipTests
@@ -32,7 +32,7 @@ fmt: ## format the code
 	./mvnw -q spotless:apply
 
 logs:
-	docker compose logs -f declarations tariff risk payments
+	docker compose logs -f gateway declarations tariff risk payments
 
 cluster-test: ## this checkout in a throwaway k3d cluster, with a good and a bad rollout
 	bash deploy/test.sh
@@ -40,7 +40,7 @@ cluster-test: ## this checkout in a throwaway k3d cluster, with a good and a bad
 # the rest runs what waybill-gitops says, not this checkout
 ARGOCD = v3.6.7
 GITOPS = https://raw.githubusercontent.com/vahan-sahakyan/waybill-gitops/main
-ON_CLUSTER = DECLARATIONS=http://declarations.localhost:8090 PAYMENTS=http://payments.localhost:8090
+ON_CLUSTER = GATEWAY=http://waybill.localhost:8090 LOGIN=http://login.localhost:8090
 
 cluster-up: ## k3d cluster, kept in sync by argo cd
 	k3d cluster create waybill --config deploy/k3d.yaml --wait
@@ -55,7 +55,7 @@ cluster-up: ## k3d cluster, kept in sync by argo cd
 	kubectl -n argocd rollout status deploy/argocd-repo-server --timeout=300s
 	kubectl apply -f $(GITOPS)/bootstrap/root.yaml
 	kubectl -n argocd wait app/root --for=jsonpath='{.status.operationState.phase}'=Succeeded --timeout=900s
-	for s in declarations tariff risk payments; do \
+	for s in declarations tariff risk payments gateway; do \
 		kubectl -n waybill wait --for=create deploy/$$s --timeout=300s && \
 		kubectl -n waybill rollout status deploy/$$s --timeout=300s || exit 1; done
 

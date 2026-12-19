@@ -6,12 +6,13 @@ spring:
     password: declarations
   kafka:
     bootstrap-servers: localhost:9192
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8096/realms/waybill
+          jwk-set-uri: http://localhost:8096/realms/waybill/protocol/openid-connect/certs
 
 waybill:
   tariff:
     url: http://localhost:8092
-  users:
-    - { name: trader, password: trader, role: TRADER }
-    - { name: trader2, password: trader2, role: TRADER }
-    - { name: officer, password: officer, role: OFFICER }
-    - { name: officer2, password: officer2, role: OFFICER }

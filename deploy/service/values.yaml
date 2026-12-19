@@ -12,8 +12,13 @@ memory: 512Mi
 cpu: 100m
 javaOptions: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
 
-# plain settings; passwords come from the secret with the service's name
+# plain settings
 env: {}
+# passwords come from the secret with the service's name
+secret: true
+
+# the services that may call this one
+callers: []
 
 # a hostname on the cluster's gateway, empty for services only others in the cluster call
 host: ""

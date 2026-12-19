@@ -73,7 +73,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: build, push, write the digests down
         run: |
-          for s in declarations tariff risk payments; do
+          for s in declarations tariff risk payments gateway; do
             docker buildx build platform --build-arg SERVICE=$s --platform linux/amd64,linux/arm64 \
               --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
               --label "org.opencontainers.image.revision=$GITHUB_SHA" \

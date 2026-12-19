@@ -38,6 +38,16 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # issuer-uri and jwk-set-uri come from the environment. With both set the keys are fetched
+          # when the first token arrives, so the service starts without the identity provider
+          audiences: waybill
+          principal-claim-name: preferred_username
+          authorities-claim-name: roles
+          authority-prefix: ROLE_
 
 waybill:
   outbox:

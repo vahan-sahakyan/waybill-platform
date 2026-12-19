@@ -28,4 +28,4 @@ Measured on an M1 Pro, everything in Docker, the table fits in memory:
 A bigger pool would not help here: the new connections would hang as well.
 
 ## Known
-- Through the API every call takes about 80 ms, nearly all of it bcrypt checking the password of basic auth. Tokens will remove that
+- Through the API a call took about 80 ms, nearly all of it bcrypt checking the password of basic auth. With tokens the same call takes 4 ms, 11 ms through the gateway

@@ -24,6 +24,8 @@ Deployment state lives in [waybill-gitops](https://github.com/vahan-sahakyan/way
 | Every query hangs | 503 after 2 seconds instead of 30, recovers by itself | [Performance](docs/performance.md) |
 | A new version goes out under load | No failed request | [ADR 6](docs/adr/0006-deployment.md) |
 | The new version cannot start | It gets no requests, the old one keeps answering | [ADR 6](docs/adr/0006-deployment.md) |
+| One user sends 500 requests at once | 429 after the first hundred or so, the others do not notice | [ADR 7](docs/adr/0007-login-and-gateway.md) |
+| Somebody gets around the gateway | The network refuses, and `declarations` checks the token itself | [ADR 7](docs/adr/0007-login-and-gateway.md) |
 | Rates change later | Assessed duty keeps its rate and tariff version | `declaration_line` |
 | Something fails halfway through a move | Neither the status nor the audit row is saved | `Declaration.become` |
 
@@ -32,14 +34,14 @@ Deployment state lives in [waybill-gitops](https://github.com/vahan-sahakyan/way
 Needs Docker. Tests and the IDE also need JDK 21.
 
 ```bash
-make up      # postgres, kafka, declarations on :8091, tariff on :8092, risk on :8093, payments on :8094
+make up      # everything: the gateway on :8095, keycloak on :8096, the services behind on :8091 to :8094
 make demo    # the problems above, against the running services
 make load    # a million declarations, then the list query with and without its index
 make test    # formatting and tests
 make fmt     # format the code
 make clean   # stop and delete the data
 
-make run S=tariff                      # one service from source, with postgres and kafka
+make run S=tariff                      # one service from source, with postgres, kafka and keycloak
 make replay TOPIC=declaration.lodged   # send dead letters again
 ```
 
@@ -47,7 +49,7 @@ The databases are created on the first start only: after pulling a new service, 
 
 ## In a cluster
 
-Needs `k3d`, `kubectl` and `helm`, about 3 GB of memory.
+Needs `k3d`, `kubectl` and `helm`, about 4 GB of memory.
 
 ```bash
 make cluster-test   # this checkout in a throwaway cluster, with a good and a bad rollout
@@ -60,11 +62,17 @@ make cluster-down
 merge to main -> tests, demos, a rollout in k3d -> images pushed -> [deploy] commit in waybill-gitops -> Argo CD
 ```
 
-Going back is `git revert` of the `[deploy]` commit. The services answer on `http://declarations.localhost:8090` and `http://payments.localhost:8090`.
+Going back is `git revert` of the `[deploy]` commit. The gateway answers on `http://waybill.localhost:8090`, Keycloak on `http://login.localhost:8090`.
 
 ## API
 
-Basic auth. Compose has the users `trader` and `officer`, each with its name as password.
+Through the gateway, with a token from Keycloak. The users are `trader` and `officer`, each with its name as password.
+
+```bash
+TOKEN=$(curl -s localhost:8096/realms/waybill/protocol/openid-connect/token \
+  -d grant_type=password -d client_id=waybill-cli -d username=trader -d password=trader | jq -r .access_token)
+curl -H "Authorization: Bearer $TOKEN" localhost:8095/v1/declarations
+```
 
 | Call | Who | Result |
 |---|---|---|
@@ -113,11 +121,13 @@ declarations <------ duty.paid ------- payments
 
 | Path | Contents |
 |---|---|
+| `services/gateway` | the public door: tokens, limits, routes |
 | `services/declarations` | declarations, their states and audit trail |
 | `services/tariff` | duty rates and their versions |
 | `services/risk` | rules that pick a lane |
 | `services/payments` | what is owed, what the bank sent, the nightly comparison |
 | `contracts` | the events between services, nothing else |
+| `libs/test-tokens` | signed tokens for tests |
 | `libs/messaging` | outbox, relay, retries and dead letters |
 | `demo` | scripts behind `make demo` |
 | `load` | scripts behind `make load` |
@@ -125,4 +135,4 @@ declarations <------ duty.paid ------- payments
 | `deploy` | Helm charts, settings per service, the k3d cluster |
 | `infrastructure` | files mounted into local containers |
 
-Each service has its own database and user, and does not start without its `SPRING_DATASOURCE_*` settings. The `local` profile has them for development; use it when starting from the IDE. Flyway migrations live in `src/main/resources/db/migration`.
+Each service that stores something has its own database and user, and does not start without its `SPRING_DATASOURCE_*` settings. The `local` profile has them for development; use it when starting from the IDE. Flyway migrations live in `src/main/resources/db/migration`.
