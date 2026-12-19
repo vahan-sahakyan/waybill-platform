@@ -1,0 +1,52 @@
+name: waybill
+
+services:
+  postgres:
+    image: postgres:18.6-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports: ["127.0.0.1:5442:5432"]
+    volumes:
+      - ./infrastructure/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+
+  declarations:
+    build:
+      context: .
+      args:
+        SERVICE: declarations
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/declarations
+    ports: ["127.0.0.1:8091:8091"]
+    mem_limit: 512m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8091/actuator/health/readiness"]
+      interval: 5s
+      start_period: 60s
+
+  tariff:
+    build:
+      context: .
+      args:
+        SERVICE: tariff
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/tariff
+    ports: ["127.0.0.1:8092:8092"]
+    mem_limit: 512m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8092/actuator/health/readiness"]
+      interval: 5s
+      start_period: 60s
+
+volumes:
+  postgres:
