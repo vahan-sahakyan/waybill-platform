@@ -65,7 +65,7 @@ The databases are created on the first start only: after pulling a new service, 
 
 ## In a cluster
 
-Needs `k3d`, `kubectl` and `helm`, about 5 GB of memory.
+Needs `k3d`, `kubectl` and `helm`, about 7 GB of memory.
 
 ```bash
 make cluster-test   # this checkout in a throwaway cluster, with a good and a bad rollout

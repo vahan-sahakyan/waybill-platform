@@ -48,7 +48,7 @@ helm -n waybill install infra deploy/infra --wait --timeout 10m
 helm -n waybill install observability deploy/observability --wait --timeout 5m
 for s in $SERVICES; do
 	helm -n waybill install "$s" deploy/service -f "deploy/values/$s.yaml" \
-		--set image.repository="waybill-$s" --set image.tag=latest
+		--set image.repository="waybill-$s" --set image.tag=latest --set memoryRequest=300Mi
 done
 for s in $SERVICES; do kubectl -n waybill rollout status "deploy/$s" --timeout=180s; done
 for _ in $(seq 60); do

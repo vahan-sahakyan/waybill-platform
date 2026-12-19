@@ -62,7 +62,7 @@ spec:
           resources:
             requests:
               cpu: {{ .Values.cpu }}
-              memory: {{ .Values.memory }}
+              memory: {{ .Values.memoryRequest | default .Values.memory }}
             limits:
               memory: {{ .Values.memory }}
           # starting takes a JVM a while, the other two begin after it
