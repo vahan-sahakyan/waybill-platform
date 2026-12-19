@@ -4,8 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 CLUSTER=waybill-test
-SERVICES="declarations tariff risk payments"
-export DECLARATIONS=http://declarations.localhost:8090 PAYMENTS=http://payments.localhost:8090
+SERVICES="declarations tariff risk payments gateway"
+export GATEWAY=http://waybill.localhost:8090 LOGIN=http://login.localhost:8090
 # an own file, so the current context of kubectl stays what it was
 KUBECONFIG=$(mktemp)
 export KUBECONFIG
@@ -39,7 +39,7 @@ for s in $SERVICES; do
 done
 for s in $SERVICES; do kubectl -n waybill rollout status "deploy/$s" --timeout=180s; done
 for _ in $(seq 60); do
-	[[ $(curl -s -o /dev/null -w '%{http_code}' "$DECLARATIONS/actuator/health") == 200 ]] && break
+	[[ $(curl -s -o /dev/null -w '%{http_code}' "$GATEWAY/actuator/health") == 200 ]] && break
 	sleep 1
 done
 

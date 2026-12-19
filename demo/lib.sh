@@ -1,7 +1,8 @@
 # helpers for the demo scripts
 set -euo pipefail
 
-DECLARATIONS=${DECLARATIONS:-http://localhost:8091}
+GATEWAY=${GATEWAY:-http://localhost:8095}
+LOGIN=${LOGIN:-http://localhost:8096}
 BODY=$(mktemp)
 trap 'rm -f "$BODY"' EXIT
 
@@ -15,10 +16,22 @@ expect() { # what, wanted, got
 	fi
 }
 
+token() { # user: the password is the same word
+	curl -sf "$LOGIN/realms/waybill/protocol/openid-connect/token" \
+		-d grant_type=password -d client_id=waybill-cli -d "username=$1" -d "password=$1" | jq -er .access_token
+}
+# good for five minutes, each script gets its own
+TOKEN_trader=$(token trader)
+TOKEN_officer=$(token officer)
+bearer() { # user
+	local name="TOKEN_$1"
+	printf 'Authorization: Bearer %s' "${!name}"
+}
+
 # call USER METHOD PATH [JSON]: the status goes to $CODE, the time to $TOOK, the body to $BODY
 call() {
-	read -r CODE TOOK < <(curl -s -o "$BODY" -w '%{http_code} %{time_total}\n' -u "$1:$1" -X "$2" \
-		-H 'Content-Type: application/json' ${4:+-d "$4"} "$DECLARATIONS$3")
+	read -r CODE TOOK < <(curl -s -o "$BODY" -w '%{http_code} %{time_total}\n' -H "$(bearer "$1")" -X "$2" \
+		-H 'Content-Type: application/json' ${4:+-d "$4"} "$GATEWAY$3")
 }
 
 field() { jq -r "$1" "$BODY"; }
@@ -58,5 +71,5 @@ kafka() { # script, arguments
 
 # the same call many times at once, prints one status per line
 at_once() { # times, USER METHOD PATH
-	seq "$1" | xargs -P "$1" -I{} curl -s -o /dev/null -w '%{http_code}\n' -u "$2:$2" -X "$3" "$DECLARATIONS$4"
+	seq "$1" | xargs -P "$1" -I{} curl -s -o /dev/null -w '%{http_code}\n' -H "$(bearer "$2")" -X "$3" "$GATEWAY$4"
 }

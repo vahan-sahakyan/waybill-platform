@@ -45,6 +45,9 @@ spec:
               valueFrom:
                 secretKeyRef: {name: {{ . }}, key: SPRING_DATASOURCE_PASSWORD}
             {{- end }}
+            - name: KEYCLOAK_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: keycloak, key: KC_DB_PASSWORD}
           resources:
             requests:
               cpu: 100m

@@ -1,0 +1,13 @@
+# for `make run`, in front of services started from source
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8096/realms/waybill
+          jwk-set-uri: http://localhost:8096/realms/waybill/protocol/openid-connect/certs
+
+waybill:
+  routes:
+    declarations: http://localhost:8091
+    payments: http://localhost:8094

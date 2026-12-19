@@ -9,6 +9,7 @@ services:
       TARIFF_PASSWORD: tariff
       RISK_PASSWORD: risk
       PAYMENTS_PASSWORD: payments
+      KEYCLOAK_PASSWORD: keycloak
     ports: ["127.0.0.1:5442:5432"]
     volumes:
       - ./deploy/infra/files/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
@@ -48,6 +49,55 @@ services:
       timeout: 10s
       retries: 20
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.3
+    command: [start, --import-realm]
+    environment:
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+      # every token names this address as its issuer, whoever asked for it
+      KC_HOSTNAME: http://localhost:8096
+      # services fetch the keys inside the network
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      TRADER_PASSWORD: trader
+      OFFICER_PASSWORD: officer
+    ports: ["127.0.0.1:8096:8080"]
+    volumes:
+      - ./deploy/infra/files/realm.json:/opt/keycloak/data/import/realm.json:ro
+    mem_limit: 768m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # the image has no curl
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/9000; printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3; grep -q '200 OK' <&3"]
+      interval: 5s
+      start_period: 120s
+
+  gateway:
+    build:
+      context: .
+      args:
+        SERVICE: gateway
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8096/realms/waybill
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/waybill/protocol/openid-connect/certs
+      WAYBILL_ROUTES_DECLARATIONS: http://declarations:8091
+      WAYBILL_ROUTES_PAYMENTS: http://payments:8094
+    ports: ["127.0.0.1:8095:8095"]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8095/actuator/health/readiness"]
+      interval: 5s
+      start_period: 60s
+
   declarations:
     build:
       context: .
@@ -60,12 +110,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: declarations
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       WAYBILL_TARIFF_URL: http://tariff:8092
-      WAYBILL_USERS_0_NAME: trader
-      WAYBILL_USERS_0_PASSWORD: trader
-      WAYBILL_USERS_0_ROLE: TRADER
-      WAYBILL_USERS_1_NAME: officer
-      WAYBILL_USERS_1_PASSWORD: officer
-      WAYBILL_USERS_1_ROLE: OFFICER
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8096/realms/waybill
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/waybill/protocol/openid-connect/certs
     ports: ["127.0.0.1:8091:8091"]
     mem_limit: 512m
     depends_on:

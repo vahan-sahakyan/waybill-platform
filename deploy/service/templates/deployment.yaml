@@ -54,9 +54,11 @@ spec:
             - name: {{ $name }}
               value: {{ $value | quote }}
             {{- end }}
+          {{- if .Values.secret }}
           envFrom:
             - secretRef:
                 name: {{ .Release.Name }}
+          {{- end }}
           resources:
             requests:
               cpu: {{ .Values.cpu }}

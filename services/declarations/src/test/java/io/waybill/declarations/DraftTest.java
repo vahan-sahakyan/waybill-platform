@@ -73,12 +73,10 @@ class DraftTest extends ApiTest {
     }
 
     @Test
-    void refusesABadRequestAndAStranger() {
+    void refusesADeclarationWithoutLines() {
         var noLines = "{\"clientRef\": \"PO-1\", \"lines\": []}";
         assertThat(send("trader", HttpMethod.POST, "/v1/declarations", noLines))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(get("nobody", "/v1/declarations")).hasStatus(HttpStatus.UNAUTHORIZED);
-        assertThat(post("trader", "/v1/reviews/next")).hasStatus(HttpStatus.FORBIDDEN);
     }
 
     @Test

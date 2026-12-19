@@ -13,7 +13,7 @@ sleep 1
 call trader GET /v1/declarations
 expect "one more request, after ${TOOK}s" 503 "$CODE"
 expect "the instance stays in service" 200 \
-	"$(curl -s -o /dev/null -w '%{http_code}' "$DECLARATIONS/actuator/health/readiness")"
+	"$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:8091/actuator/health/readiness")"
 wait
 call trader GET /v1/declarations
 expect "after" 200 "$CODE"
