@@ -20,7 +20,10 @@ spec:
     - name: waybill
   hostnames: [{{ .Values.host | quote }}]
   rules:
-    - backendRefs:
+    # metrics and health stay inside
+    - matches:
+        - path: {type: PathPrefix, value: /v1}
+      backendRefs:
         - name: {{ .Release.Name }}
           port: {{ .Values.port }}
 {{- end }}

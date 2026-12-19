@@ -1,13 +1,15 @@
-.PHONY: up down clean deps run demo load replay test fmt logs cluster-test cluster-up cluster-demo cluster-down argocd
+OBS = docker compose --profile obs
+
+.PHONY: obs obs-demo alerts-test backup restore-drill up down clean deps run demo load replay test fmt logs cluster-test cluster-up cluster-demo cluster-down argocd
 
 up: ## build and start everything
 	docker compose up -d --build --wait
 
 down: ## stop, keep the data
-	docker compose down
+	$(OBS) down
 
 clean: ## stop and delete the data
-	docker compose down -v
+	$(OBS) down -v
 
 deps: ## only what the services need
 	docker compose up -d --wait postgres kafka keycloak elasticsearch files
@@ -21,6 +23,22 @@ demo: ## walk through the failures, after make up
 
 load: ## a million declarations, then the list query with and without its index
 	bash load/run.sh
+
+obs: ## grafana on :3010, prometheus on :9190, alert mails on :8098
+	$(OBS) up -d --wait prometheus alertmanager grafana mail
+
+obs-demo: ## kafka stops, and somebody gets a mail about it
+	bash demo/alert.sh
+
+alerts-test: ## the alert rules against made-up numbers
+	docker run --rm -v "$$PWD/deploy/observability/files:/f:ro" -w /f --entrypoint promtool \
+		prom/prometheus:v3.17.0 test rules rules_test.yml
+
+backup: ## a full copy of postgres, the log after it is archived all the time
+	bash infrastructure/postgres/backup.sh
+
+restore-drill: ## delete everything, then go back to the second before
+	bash demo/restore.sh
 
 replay: ## send dead letters again: make replay TOPIC=declaration.lodged
 	bash infrastructure/kafka/replay.sh $(TOPIC)

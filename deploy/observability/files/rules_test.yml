@@ -1,0 +1,83 @@
+# make alerts-test
+rule_files: [rules.yml]
+evaluation_interval: 5s
+
+tests:
+  - name: kafka is down for a minute
+    interval: 5s
+    input_series:
+      - series: waybill_outbox_age_seconds{service="declarations"}
+        values: 0+0x6 0+5x20
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: EventsNotSent
+        exp_alerts: []
+      - eval_time: 100s
+        alertname: EventsNotSent
+        exp_alerts:
+          - exp_labels: {severity: critical, service: declarations}
+            exp_annotations:
+              summary: declarations has had an event waiting for 1m 5s
+              look: kafka. Nothing is lost, declarations stop moving until it is back
+
+  - name: one slow relay round is no alert
+    interval: 5s
+    input_series:
+      - series: waybill_outbox_age_seconds{service="declarations"}
+        values: 0 40 40 0 0 0 0 0 0 0 0 0 0
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: EventsNotSent
+        exp_alerts: []
+
+  - name: one request in ten fails
+    interval: 15s
+    input_series:
+      - series: http_server_requests_seconds_count{service="declarations",status="200"}
+        values: 0+9x60
+      - series: http_server_requests_seconds_count{service="declarations",status="503"}
+        values: 0+1x60
+      # two requests in five minutes, one fails
+      - series: http_server_requests_seconds_count{service="tariff",status="200"}
+        values: 0x10 1x49
+      - series: http_server_requests_seconds_count{service="tariff",status="500"}
+        values: 0x10 1x49
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ManyErrors
+        exp_alerts:
+          - exp_labels: {severity: critical, service: declarations}
+            exp_annotations:
+              summary: declarations fails 10% of its requests
+              look: "which call it is, then what is behind it: tariff, the database, the bucket, search"
+
+  - name: a message is set aside
+    interval: 15s
+    input_series:
+      - series: waybill_dead_letters_total{service="risk",topic="declaration.lodged"}
+        values: 0x10 1x60
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: DeadLetter
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: DeadLetter
+        exp_alerts:
+          - exp_labels: {severity: warning, service: risk, topic: declaration.lodged}
+            exp_annotations:
+              summary: risk gave up on a message of declaration.lodged
+              look: the headers in declaration.lodged-dlt say why. Then make replay
+
+  - name: a service is gone
+    interval: 5s
+    input_series:
+      - series: up{job="waybill",service="payments"}
+        values: 1x6 0x30
+    alert_rule_test:
+      - eval_time: 90s
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels: {severity: critical, job: waybill, service: payments}
+            exp_annotations:
+              summary: payments does not answer
+              look: its log, and whether it was killed for memory

@@ -1,0 +1,44 @@
+# prometheus keeps two days, the rest keeps nothing: all of it comes back from git
+components:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    port: 9090
+    ready: /-/ready
+    user: 65534
+    memory: 320Mi
+    args: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/data, --storage.tsdb.retention.time=2d]
+    files: {prometheus.yml: /etc/prometheus/prometheus.yml, rules.yml: /etc/prometheus/rules.yml}
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    port: 9093
+    ready: /-/ready
+    user: 65534
+    memory: 64Mi
+    args: [--config.file=/etc/alertmanager/alertmanager.yml, --storage.path=/data, --cluster.listen-address=]
+    files: {alertmanager.yml: /etc/alertmanager/alertmanager.yml}
+  grafana:
+    image: grafana/grafana:13.3.3
+    port: 3000
+    ready: /api/health
+    user: 472
+    memory: 384Mi
+    host: grafana.localhost
+    env:
+      # everybody may look, nobody has to log in
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/dashboard.json
+      GF_PATHS_DATA: /data
+    files:
+      datasource.yml: /etc/grafana/provisioning/datasources/datasource.yml
+      dashboards.yml: /etc/grafana/provisioning/dashboards/dashboards.yml
+      dashboard.json: /var/lib/grafana/dashboards/dashboard.json
+  # catches every mail and shows it, nothing is sent
+  mail:
+    image: axllent/mailpit:v1.35.1
+    port: 8025
+    ready: /readyz
+    user: 10001
+    memory: 64Mi
+    host: mail.localhost
+    extraPort: 1025
+    env: {MP_DATABASE: /data/mail.db}

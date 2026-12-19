@@ -1,0 +1,105 @@
+{{- range $name, $c := .Values.components }}
+{{- if $c.files }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+data:
+  {{- range $file, $path := $c.files }}
+  {{ $file }}: |-
+    {{- $.Files.Get (printf "files/%s" $file) | nindent 4 }}
+  {{- end }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $name }}
+      annotations:
+        # new settings start a new pod
+        config: {{ range $file, $path := $c.files }}{{ $.Files.Get (printf "files/%s" $file) | sha256sum | trunc 12 }}{{ end }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: {{ $c.user }}
+        fsGroup: {{ $c.user }}
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: {{ $name }}
+          image: {{ $c.image }}
+          {{- with $c.args }}
+          args: {{ toJson . }}
+          {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - containerPort: {{ $c.port }}
+          env:
+            {{- range $key, $value := $c.env }}
+            - {name: {{ $key }}, value: {{ $value | quote }}}
+            {{- end }}
+          resources:
+            requests:
+              cpu: 20m
+              memory: {{ $c.memory }}
+            limits:
+              memory: {{ $c.memory }}
+          readinessProbe:
+            httpGet: {path: {{ $c.ready }}, port: {{ $c.port }}}
+            periodSeconds: 5
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            {{- range $file, $path := $c.files }}
+            - {name: files, mountPath: {{ $path }}, subPath: {{ $file }}}
+            {{- end }}
+      volumes:
+        - name: data
+          emptyDir: {}
+        {{- if $c.files }}
+        - name: files
+          configMap:
+            name: {{ $name }}
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+spec:
+  selector:
+    app: {{ $name }}
+  ports:
+    - {name: http, port: {{ $c.port }}}
+    {{- with $c.extraPort }}
+    - {name: extra, port: {{ . }}}
+    {{- end }}
+{{- with $c.host }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $name }}
+spec:
+  parentRefs:
+    - name: waybill
+  hostnames: [{{ . | quote }}]
+  rules:
+    - backendRefs:
+        - name: {{ $name }}
+          port: {{ $c.port }}
+{{- end }}
+{{- end }}

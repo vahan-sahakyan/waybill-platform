@@ -1,0 +1,24 @@
+global:
+  smtp_smarthost: mail:1025
+  smtp_from: alerts@waybill.local
+  smtp_require_tls: false
+
+route:
+  receiver: on-call
+  # one mail per problem, not one per service that suffers from it
+  group_by: [alertname]
+  group_wait: 5s
+  group_interval: 1m
+  repeat_interval: 4h
+
+receivers:
+  - name: on-call
+    email_configs:
+      - to: on-call@waybill.local
+        send_resolved: true
+        headers:
+          subject: "{{ .Status }}: {{ .GroupLabels.alertname }}"
+        text: |
+          {{ range .Alerts }}{{ .Annotations.summary }}
+          Look at: {{ .Annotations.look }}
+          {{ end }}

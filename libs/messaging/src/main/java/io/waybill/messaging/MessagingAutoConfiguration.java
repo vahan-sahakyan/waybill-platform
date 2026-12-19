@@ -1,6 +1,12 @@
 package io.waybill.messaging;
 
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.binder.MeterBinder;
+import org.apache.kafka.clients.consumer.Consumer;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.errors.RetriableException;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -38,13 +44,32 @@ public class MessagingAutoConfiguration {
      * after three retries. An outage is not the message's fault: that is retried until it is over.
      */
     @Bean
-    CommonErrorHandler eventErrorHandler(KafkaTemplate<String, String> kafka) {
+    CommonErrorHandler eventErrorHandler(
+            KafkaTemplate<String, String> kafka, ObjectProvider<MeterRegistry> metrics) {
         var retries = new ExponentialBackOffWithMaxRetries(3);
         retries.setInitialInterval(500);
         retries.setMultiplier(3);
-        var handler = new DefaultErrorHandler(new DeadLetterPublishingRecoverer(kafka), retries);
+        var handler = new DefaultErrorHandler(new DeadLetters(kafka, metrics), retries);
         handler.setBackOffFunction((message, e) -> isOutage(e) ? UNTIL_IT_WORKS : null);
         return handler;
+    }
+
+    /** Counts them too: somebody has to look at each one. */
+    private static class DeadLetters extends DeadLetterPublishingRecoverer {
+
+        private final ObjectProvider<MeterRegistry> metrics;
+
+        DeadLetters(KafkaTemplate<String, String> kafka, ObjectProvider<MeterRegistry> metrics) {
+            super(kafka);
+            this.metrics = metrics;
+        }
+
+        @Override
+        public void accept(ConsumerRecord<?, ?> message, Consumer<?, ?> consumer, Exception e) {
+            super.accept(message, consumer, e);
+            metrics.ifAvailable(
+                    m -> m.counter("waybill.dead.letters", "topic", message.topic()).increment());
+        }
     }
 
     private static boolean isOutage(Throwable e) {
@@ -68,6 +93,14 @@ public class MessagingAutoConfiguration {
         @Bean
         Outbox outbox(JdbcClient jdbc, JsonMapper json) {
             return new Outbox(jdbc, json);
+        }
+
+        @Bean
+        MeterBinder outboxAge(Outbox outbox) {
+            return registry ->
+                    Gauge.builder("waybill.outbox.age", outbox, Outbox::age)
+                            .baseUnit("seconds")
+                            .register(registry);
         }
 
         @Bean

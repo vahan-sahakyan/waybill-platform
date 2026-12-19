@@ -15,7 +15,8 @@ class SecurityConfiguration {
     @Bean
     SecurityFilterChain security(HttpSecurity http) throws Exception {
         return http.authorizeHttpRequests(requests ->
-                        requests.requestMatchers("/actuator/health/**")
+                        // not reachable from outside: the cluster routes only /v1
+                        requests.requestMatchers("/actuator/health/**", "/actuator/prometheus")
                                 .permitAll()
                                 .requestMatchers("/v1/reviews/**", "/v1/search")
                                 .hasRole("OFFICER")

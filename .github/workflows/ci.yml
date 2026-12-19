@@ -23,6 +23,7 @@ jobs:
           java-version: 21
           cache: maven
       - run: ./mvnw -B verify
+      - run: make alerts-test
 
   compose:
     runs-on: ubuntu-latest
@@ -30,6 +31,8 @@ jobs:
       - uses: actions/checkout@v7
       - run: make up
       - run: make demo
+      - run: make obs obs-demo
+      - run: make restore-drill
       - if: failure()
         run: docker compose logs
 
@@ -86,7 +89,7 @@ jobs:
         run: |
           export REPO="https://github.com/$GITHUB_REPOSITORY.git"
           # one at a time: yq -i writes all its files into the first one
-          for app in infra services; do
+          for app in infra observability services; do
             yq -i '(.. | select(has("repoURL") and .repoURL == strenv(REPO))).targetRevision = strenv(GITHUB_SHA)' "apps/$app.yaml"
           done
           git config user.name "github-actions[bot]"

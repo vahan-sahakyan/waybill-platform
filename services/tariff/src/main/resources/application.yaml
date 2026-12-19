@@ -7,3 +7,14 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus
+  metrics:
+    distribution:
+      percentiles-histogram:
+        # buckets, so that prometheus can work out percentiles over all instances
+        http.server.requests: true

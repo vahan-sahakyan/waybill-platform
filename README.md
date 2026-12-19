@@ -29,6 +29,8 @@ Deployment state lives in [waybill-gitops](https://github.com/vahan-sahakyan/way
 | Elasticsearch hangs | Search answers 503 after 3 seconds, lodging goes on, the index catches up | [ADR 8](docs/adr/0008-search.md) |
 | Somebody deletes the search index | It is built again from the database | [ADR 8](docs/adr/0008-search.md) |
 | A trader uploads another file than announced | The bucket refuses, the file never passes through the service | [ADR 9](docs/adr/0009-documents.md) |
+| Kafka is gone for a minute | Somebody gets a mail that says where to look, and another when it is over | [ADR 10](docs/adr/0010-alerts-and-restore.md) |
+| `TRUNCATE` in the wrong window | Back to the second before | [ADR 10](docs/adr/0010-alerts-and-restore.md) |
 | Rates change later | Assessed duty keeps its rate and tariff version | `declaration_line` |
 | Something fails halfway through a move | Neither the status nor the audit row is saved | `Declaration.become` |
 
@@ -39,6 +41,9 @@ Needs Docker. Tests and the IDE also need JDK 21.
 ```bash
 make up      # everything: the gateway on :8095, keycloak on :8096, the services behind on :8091 to :8094
 make demo    # the problems above, against the running services
+make obs     # grafana on :3010, prometheus on :9190, alert mails on :8098
+make obs-demo       # kafka stops, and a mail arrives
+make restore-drill  # delete everything, restore it, count
 make load    # a million declarations, then the list query with and without its index
 make test    # formatting and tests
 make fmt     # format the code
@@ -65,7 +70,7 @@ make cluster-down
 merge to main -> tests, demos, a rollout in k3d -> images pushed -> [deploy] commit in waybill-gitops -> Argo CD
 ```
 
-Going back is `git revert` of the `[deploy]` commit. The gateway answers on `http://waybill.localhost:8090`, Keycloak on `http://login.localhost:8090`.
+Going back is `git revert` of the `[deploy]` commit. Addresses on `:8090`: the gateway `waybill.localhost`, Keycloak `login.localhost`, documents `files.localhost`, Grafana `grafana.localhost`, alert mails `mail.localhost`.
 
 ## API
 

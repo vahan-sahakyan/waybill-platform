@@ -33,7 +33,7 @@ kubectl wait --for=create crd/httproutes.gateway.networking.k8s.io --timeout=180
 kubectl wait --for=condition=Established crd/httproutes.gateway.networking.k8s.io --timeout=60s
 kubectl -n waybill apply -f deploy/test-secrets.yaml
 # what is on this machine already is not downloaded again
-have=$(for i in $(helm template infra deploy/infra | awk '$1 == "image:" {print $2}' | sort -u); do
+have=$(for i in $({ helm template infra deploy/infra; helm template observability deploy/observability; } | awk '$1 == "image:" {print $2}' | sort -u); do
 	docker image inspect "$i" >/dev/null 2>&1 && echo "$i" || true
 done)
 if [[ -n "$have" ]]; then
@@ -45,16 +45,28 @@ if [[ -n "$have" ]]; then
 	rm "$tar"
 fi
 helm -n waybill install infra deploy/infra --wait --timeout 10m
+helm -n waybill install observability deploy/observability --wait --timeout 5m
 for s in $SERVICES; do
 	helm -n waybill install "$s" deploy/service -f "deploy/values/$s.yaml" \
 		--set image.repository="waybill-$s" --set image.tag=latest
 done
 for s in $SERVICES; do kubectl -n waybill rollout status "deploy/$s" --timeout=180s; done
 for _ in $(seq 60); do
-	[[ $(curl -s -o /dev/null -w '%{http_code}' "$GATEWAY/actuator/health") == 200 ]] && break
+	# nobody is logged in, but the gateway answers
+	[[ $(curl -s -o /dev/null -w '%{http_code}' "$GATEWAY/v1/declarations") == 401 ]] && break
 	sleep 1
 done
 
 bash demo/3-payments.sh
 bash demo/6-documents.sh
 bash demo/rollout.sh
+
+# prometheus gets in where the stranger did not, and nobody asks for metrics from outside
+for _ in $(seq 30); do
+	up=$(kubectl -n waybill exec deploy/prometheus -- wget -qO- 'http://localhost:9090/api/v1/query?query=sum(up)' | jq -r '.data.result[0].value[1]')
+	[[ $up == 5 ]] && break
+	sleep 1
+done
+[[ $up == 5 ]] || { echo "  FAIL  prometheus sees $up of 5 services" >&2; exit 1; }
+[[ $(curl -s -o /dev/null -w '%{http_code}' "$GATEWAY/actuator/prometheus") == 404 ]]
+echo "  ok    metrics: all five services, not from outside"

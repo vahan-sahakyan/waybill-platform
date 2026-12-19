@@ -9,6 +9,11 @@ spec:
       app: {{ .Release.Name }}
   policyTypes: [Ingress]
   ingress:
+    # metrics
+    - from:
+        - podSelector:
+            matchLabels:
+              app: prometheus
     {{- range .Values.callers }}
     - from:
         - podSelector:

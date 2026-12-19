@@ -31,6 +31,18 @@ class SearchQueue {
                 .list();
     }
 
+    /** Seconds the oldest change has been waiting. Zero when the index has everything. */
+    double age() {
+        return jdbc.sql(
+                        """
+                        SELECT coalesce(
+                            (SELECT extract(epoch FROM now() - queued_at)
+                             FROM search_queue ORDER BY id LIMIT 1), 0)
+                        """)
+                .query(Double.class)
+                .single();
+    }
+
     void remove(List<Entry> done) {
         jdbc.sql("DELETE FROM search_queue WHERE id IN (:ids)")
                 .param("ids", done.stream().map(Entry::id).toList())

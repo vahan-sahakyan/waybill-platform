@@ -23,4 +23,16 @@ public class Outbox {
                 .params(topic, key.toString(), json.writeValueAsString(event))
                 .update();
     }
+
+    /** Seconds the oldest event has been waiting. Zero when everything is sent. */
+    double age() {
+        return jdbc.sql(
+                        """
+                        SELECT coalesce(
+                            (SELECT extract(epoch FROM now() - created_at)
+                             FROM outbox ORDER BY id LIMIT 1), 0)
+                        """)
+                .query(Double.class)
+                .single();
+    }
 }
