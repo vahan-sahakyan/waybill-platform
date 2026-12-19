@@ -1,4 +1,4 @@
-.PHONY: up down clean db run test fmt logs
+.PHONY: up down clean db run demo test fmt logs
 
 up: ## build and start everything
 	docker compose up -d --build --wait
@@ -14,6 +14,9 @@ db: ## only postgres
 
 run: db ## one service from source: make run S=tariff
 	./mvnw -pl services/$(S) spring-boot:run -Dspring-boot.run.profiles=local
+
+demo: ## walk through the failures, after make up
+	@set -e; for d in demo/[0-9]*.sh; do bash $$d; done
 
 test: ## formatting and all tests, needs Docker
 	./mvnw -B verify

@@ -29,6 +29,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: make up
-      - run: docker compose ps
+      - run: make demo
       - if: failure()
         run: docker compose logs

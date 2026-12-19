@@ -23,6 +23,13 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/declarations
       SPRING_DATASOURCE_USERNAME: declarations
       SPRING_DATASOURCE_PASSWORD: declarations
+      WAYBILL_TARIFF_URL: http://tariff:8092
+      WAYBILL_USERS_0_NAME: trader
+      WAYBILL_USERS_0_PASSWORD: trader
+      WAYBILL_USERS_0_ROLE: TRADER
+      WAYBILL_USERS_1_NAME: officer
+      WAYBILL_USERS_1_PASSWORD: officer
+      WAYBILL_USERS_1_ROLE: OFFICER
     ports: ["127.0.0.1:8091:8091"]
     mem_limit: 512m
     depends_on:
