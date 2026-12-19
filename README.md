@@ -20,6 +20,8 @@ Deployment state lives in [waybill-gitops](https://github.com/vahan-sahakyan/way
 | The same event arrives twice | The second one changes nothing | `Declaration.setLane`, `Decisions.decide` |
 | A message cannot be read | Set aside, the next one is not held up | [ADR 4](docs/adr/0004-retries-and-dead-letters.md) |
 | The bank repeats, splits, loses or reorders payments | Every declaration is paid once | [ADR 5](docs/adr/0005-matching-payments.md) |
+| A trader has 200,000 declarations | Filtering them: 124 ms without the right index, 0.1 ms with it | [Performance](docs/performance.md) |
+| Every query hangs | 503 after 2 seconds instead of 30, recovers by itself | [Performance](docs/performance.md) |
 | Rates change later | Assessed duty keeps its rate and tariff version | `declaration_line` |
 | Something fails halfway through a move | Neither the status nor the audit row is saved | `Declaration.become` |
 
@@ -30,6 +32,7 @@ Needs Docker. Tests and the IDE also need JDK 21.
 ```bash
 make up      # postgres, kafka, declarations on :8091, tariff on :8092, risk on :8093, payments on :8094
 make demo    # the problems above, against the running services
+make load    # a million declarations, then the list query with and without its index
 make test    # formatting and tests
 make fmt     # format the code
 make clean   # stop and delete the data
@@ -98,6 +101,7 @@ declarations <------ duty.paid ------- payments
 | `contracts` | the events between services, nothing else |
 | `libs/messaging` | outbox, relay, retries and dead letters |
 | `demo` | scripts behind `make demo` |
+| `load` | scripts behind `make load` |
 | `docs/adr` | decisions and what they cost |
 | `infrastructure` | files mounted into local containers |
 

@@ -1,4 +1,4 @@
-.PHONY: up down clean deps run demo replay test fmt logs
+.PHONY: up down clean deps run demo load replay test fmt logs
 
 up: ## build and start everything
 	docker compose up -d --build --wait
@@ -18,6 +18,9 @@ run: deps ## one service from source: make run S=tariff
 
 demo: ## walk through the failures, after make up
 	@set -e; for d in demo/[0-9]*.sh; do bash $$d; done
+
+load: ## a million declarations, then the list query with and without its index
+	bash load/run.sh
 
 replay: ## send dead letters again: make replay TOPIC=declaration.lodged
 	bash infrastructure/kafka/replay.sh $(TOPIC)
