@@ -15,6 +15,9 @@ public class DeclarationService {
 
     private static final int PAGE_SIZE = 50;
 
+    /** Higher than every real id: the first page starts here. */
+    private static final UUID NEWEST = new UUID(-1, -1);
+
     private final DeclarationRepository declarations;
     private final Outbox outbox;
 
@@ -70,7 +73,11 @@ public class DeclarationService {
 
     @Transactional(readOnly = true)
     List<DeclarationSummary> page(String traderId, Status status, UUID after) {
-        return declarations.page(traderId, status, after, Limit.of(PAGE_SIZE));
+        var before = after == null ? NEWEST : after;
+        var limit = Limit.of(PAGE_SIZE);
+        return status == null
+                ? declarations.page(traderId, before, limit)
+                : declarations.page(traderId, status, before, limit);
     }
 
     private static DeclarationLodged lodged(Declaration d) {
