@@ -98,8 +98,8 @@ class SearchTest extends ApiTest {
     void anOlderVersionNeverReplacesANewerOne() throws Exception {
         var id = UUID.randomUUID();
         index.write(List.of(version(id, 5, "ASSESSED")));
-        index.write(List.of(version(id, 3, "LODGED")));
         index.write(List.of(version(id, 5, "ASSESSED")));
+        index.write(List.of(version(id, 3, "LODGED")));
         refresh();
 
         assertThat(ApiTest.<String>read(search(""), "$.declarations[0].status"))
