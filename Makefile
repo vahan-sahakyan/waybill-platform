@@ -82,7 +82,7 @@ cluster-up: ## k3d cluster, kept in sync by argo cd
 	kubectl -n argocd wait app/root --for=jsonpath='{.status.operationState.phase}'=Succeeded --timeout=1800s
 	for s in declarations tariff risk payments transit notices gateway; do \
 		kubectl -n waybill wait --for=create deploy/$$s --timeout=300s && \
-		kubectl -n waybill rollout status deploy/$$s --timeout=300s || exit 1; done
+		kubectl -n waybill wait --for=condition=Available deploy/$$s --timeout=1800s || exit 1; done
 
 cluster-demo: ## the payment failures, against the cluster
 	$(ON_CLUSTER) bash demo/3-payments.sh
