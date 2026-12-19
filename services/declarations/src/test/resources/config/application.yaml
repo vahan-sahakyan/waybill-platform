@@ -1,0 +1,9 @@
+waybill:
+  tariff:
+    url: http://localhost:1
+    read-timeout: 500ms
+  users:
+    - { name: trader, password: trader, role: TRADER }
+    - { name: trader2, password: trader2, role: TRADER }
+    - { name: officer, password: officer, role: OFFICER }
+    - { name: officer2, password: officer2, role: OFFICER }

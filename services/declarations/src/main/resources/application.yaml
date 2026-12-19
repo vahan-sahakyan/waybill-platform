@@ -13,3 +13,8 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+
+waybill:
+  tariff:
+    connect-timeout: 1s
+    read-timeout: 2s

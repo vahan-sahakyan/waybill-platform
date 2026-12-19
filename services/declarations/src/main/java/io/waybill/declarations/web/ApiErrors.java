@@ -1,0 +1,70 @@
+package io.waybill.declarations.web;
+
+import io.waybill.declarations.declaration.ChangedMeanwhileException;
+import io.waybill.declarations.declaration.IllegalMoveException;
+import io.waybill.declarations.declaration.NoSuchDeclarationException;
+import io.waybill.declarations.declaration.NotYoursException;
+import io.waybill.declarations.tariff.TariffRefusedException;
+import io.waybill.declarations.tariff.TariffUnavailableException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+
+@RestControllerAdvice
+class ApiErrors {
+
+    @ExceptionHandler
+    ProblemDetail missing(NoSuchDeclarationException e) {
+        return problem(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail notYours(NotYoursException e) {
+        return problem(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail illegalMove(IllegalMoveException e) {
+        return problem(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail changedMeanwhile(ChangedMeanwhileException e) {
+        return problem(HttpStatus.PRECONDITION_FAILED, e.getMessage());
+    }
+
+    // two requests read the same version and the other one saved first
+    @ExceptionHandler
+    ProblemDetail lostTheRace(OptimisticLockingFailureException e, WebRequest request) {
+        var status =
+                request.getHeader(HttpHeaders.IF_MATCH) != null
+                        ? HttpStatus.PRECONDITION_FAILED
+                        : HttpStatus.CONFLICT;
+        return problem(status, "The declaration was changed by someone else");
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> tariffUnavailable(TariffUnavailableException e) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, "10")
+                .body(problem(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage()));
+    }
+
+    @ExceptionHandler
+    ProblemDetail tariffRefused(TariffRefusedException e) {
+        var problem = problem(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
+        if (e.problem() != null && e.problem().getProperties() != null) {
+            e.problem().getProperties().forEach(problem::setProperty);
+        }
+        return problem;
+    }
+
+    private static ProblemDetail problem(HttpStatus status, String detail) {
+        return ProblemDetail.forStatusAndDetail(status, detail);
+    }
+}

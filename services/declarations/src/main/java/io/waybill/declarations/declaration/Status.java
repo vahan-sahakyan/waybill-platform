@@ -1,0 +1,25 @@
+package io.waybill.declarations.declaration;
+
+import java.util.Set;
+
+public enum Status {
+    DRAFT,
+    LODGED,
+    UNDER_REVIEW,
+    ASSESSED,
+    REJECTED,
+    CANCELLED;
+
+    private Set<Status> next() {
+        return switch (this) {
+            case DRAFT -> Set.of(LODGED, CANCELLED);
+            case LODGED -> Set.of(UNDER_REVIEW);
+            case UNDER_REVIEW -> Set.of(ASSESSED, REJECTED);
+            case ASSESSED, REJECTED, CANCELLED -> Set.of();
+        };
+    }
+
+    boolean canBecome(Status target) {
+        return next().contains(target);
+    }
+}

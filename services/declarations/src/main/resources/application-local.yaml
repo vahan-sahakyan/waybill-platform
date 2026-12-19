@@ -4,3 +4,12 @@ spring:
     url: jdbc:postgresql://localhost:5442/declarations
     username: declarations
     password: declarations
+
+waybill:
+  tariff:
+    url: http://localhost:8092
+  users:
+    - { name: trader, password: trader, role: TRADER }
+    - { name: trader2, password: trader2, role: TRADER }
+    - { name: officer, password: officer, role: OFFICER }
+    - { name: officer2, password: officer2, role: OFFICER }
