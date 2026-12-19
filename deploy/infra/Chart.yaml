@@ -1,0 +1,4 @@
+apiVersion: v2
+name: infra
+description: What the waybill services need, one node of each
+version: 0.1.0

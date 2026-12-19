@@ -1,0 +1,6 @@
+image:
+  repository: ghcr.io/vahan-sahakyan/waybill-platform/risk
+port: 8093
+env:
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/risk
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092

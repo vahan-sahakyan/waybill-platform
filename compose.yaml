@@ -5,9 +5,13 @@ services:
     image: postgres:18.6-alpine
     environment:
       POSTGRES_PASSWORD: postgres
+      DECLARATIONS_PASSWORD: declarations
+      TARIFF_PASSWORD: tariff
+      RISK_PASSWORD: risk
+      PAYMENTS_PASSWORD: payments
     ports: ["127.0.0.1:5442:5432"]
     volumes:
-      - ./infrastructure/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./deploy/infra/files/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
       - postgres:/var/lib/postgresql
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
@@ -50,6 +54,7 @@ services:
       args:
         SERVICE: declarations
     environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/declarations
       SPRING_DATASOURCE_USERNAME: declarations
       SPRING_DATASOURCE_PASSWORD: declarations
@@ -79,6 +84,7 @@ services:
       args:
         SERVICE: tariff
     environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/tariff
       SPRING_DATASOURCE_USERNAME: tariff
       SPRING_DATASOURCE_PASSWORD: tariff
@@ -98,6 +104,7 @@ services:
       args:
         SERVICE: payments
     environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/payments
       SPRING_DATASOURCE_USERNAME: payments
       SPRING_DATASOURCE_PASSWORD: payments
@@ -121,6 +128,7 @@ services:
       args:
         SERVICE: risk
     environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/risk
       SPRING_DATASOURCE_USERNAME: risk
       SPRING_DATASOURCE_PASSWORD: risk

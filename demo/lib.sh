@@ -1,7 +1,7 @@
 # helpers for the demo scripts
 set -euo pipefail
 
-DECLARATIONS=http://localhost:8091
+DECLARATIONS=${DECLARATIONS:-http://localhost:8091}
 BODY=$(mktemp)
 trap 'rm -f "$BODY"' EXIT
 

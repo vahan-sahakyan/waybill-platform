@@ -1,0 +1,19 @@
+image:
+  repository: ""
+  # what gets deployed: a digest cannot be moved to other content, a tag can
+  digest: ""
+  # only for images imported into a local cluster
+  tag: ""
+
+port: 8080
+replicas: 1
+# limit and request are the same: a pod is never killed for memory the node promised twice
+memory: 512Mi
+cpu: 100m
+javaOptions: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
+
+# plain settings; passwords come from the secret with the service's name
+env: {}
+
+# a hostname on the cluster's gateway, empty for services only others in the cluster call
+host: ""

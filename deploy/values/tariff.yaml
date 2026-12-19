@@ -1,0 +1,5 @@
+image:
+  repository: ghcr.io/vahan-sahakyan/waybill-platform/tariff
+port: 8092
+env:
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/tariff
