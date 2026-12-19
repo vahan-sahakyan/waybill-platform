@@ -17,9 +17,12 @@ class SecurityConfiguration {
         return http.authorizeHttpRequests(requests ->
                         requests.requestMatchers("/actuator/health/**")
                                 .permitAll()
-                                .requestMatchers("/v1/reviews/**")
+                                .requestMatchers("/v1/reviews/**", "/v1/search")
                                 .hasRole("OFFICER")
-                                .requestMatchers(HttpMethod.GET, "/v1/declarations/{id}")
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/v1/declarations/{id}",
+                                        "/v1/declarations/{id}/documents/**")
                                 .hasAnyRole("TRADER", "OFFICER")
                                 .requestMatchers("/v1/declarations/**")
                                 .hasRole("TRADER")

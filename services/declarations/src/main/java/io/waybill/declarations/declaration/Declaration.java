@@ -154,6 +154,13 @@ public class Declaration {
         become(Status.REJECTED, officer, reason);
     }
 
+    /** Documents can be added until somebody has decided. */
+    void requireOpen() {
+        if (status != Status.DRAFT && status != Status.LODGED && status != Status.UNDER_REVIEW) {
+            throw new IllegalMoveException("Already decided, this one is " + status);
+        }
+    }
+
     public void requireGreen() {
         if (status != Status.LODGED || lane != Lane.GREEN) {
             throw new IllegalMoveException("Not waiting in the green lane");

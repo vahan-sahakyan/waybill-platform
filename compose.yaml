@@ -49,6 +49,42 @@ services:
       timeout: 10s
       retries: 20
 
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.7
+    environment:
+      discovery.type: single-node
+      # only reachable from this machine and the other containers
+      xpack.security.enabled: "false"
+      xpack.ml.enabled: "false"
+      # an index without its mapping would guess the types
+      action.auto_create_index: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports: ["127.0.0.1:9210:9200"]
+    volumes:
+      - elasticsearch:/usr/share/elasticsearch/data
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9200/_cluster/health"]
+      interval: 5s
+      start_period: 120s
+
+  # an s3 server that keeps its objects as plain files
+  files:
+    image: versity/versitygw:v1.12.0
+    entrypoint: [sh, -c]
+    command: ["mkdir -p /data/documents && exec versitygw --quiet --health /health posix /data"]
+    environment:
+      ROOT_ACCESS_KEY: documents
+      ROOT_SECRET_KEY: local-documents-secret
+    ports: ["127.0.0.1:8097:7070"]
+    volumes:
+      - files:/data
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:7070/health"]
+      interval: 2s
+      retries: 30
+
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.3
     command: [start, --import-realm]
@@ -110,6 +146,12 @@ services:
       SPRING_DATASOURCE_PASSWORD: declarations
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       WAYBILL_TARIFF_URL: http://tariff:8092
+      SPRING_ELASTICSEARCH_URIS: http://elasticsearch:9200
+      WAYBILL_DOCUMENTS_URL: http://files:7070
+      # signed addresses are used outside of this network
+      WAYBILL_DOCUMENTS_PUBLICURL: http://localhost:8097
+      WAYBILL_DOCUMENTS_ACCESSKEY: documents
+      WAYBILL_DOCUMENTS_SECRETKEY: local-documents-secret
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8096/realms/waybill
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/waybill/protocol/openid-connect/certs
     ports: ["127.0.0.1:8091:8091"]
@@ -194,3 +236,5 @@ services:
 volumes:
   postgres:
   kafka:
+  elasticsearch:
+  files:

@@ -44,4 +44,5 @@ for _ in $(seq 60); do
 done
 
 bash demo/3-payments.sh
+bash demo/6-documents.sh
 bash demo/rollout.sh

@@ -29,18 +29,18 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 @SpringBootTest(properties = "spring.datasource.hikari.maximum-pool-size=5")
 @AutoConfigureMockMvc
 @Import(PostgresConfiguration.class)
-abstract class ApiTest {
+public abstract class ApiTest {
 
-    static final TestTokens TOKENS = new TestTokens();
-    static final FakeTariff TARIFF = new FakeTariff();
+    protected static final TestTokens TOKENS = new TestTokens();
+    protected static final FakeTariff TARIFF = new FakeTariff();
 
     static final String LINE =
             """
             {"goodsCode": "0901.21", "description": "coffee", "origin": "BR", "quantity": 10, "customsValue": 1000}\
             """;
 
-    @Autowired MockMvcTester mvc;
-    @Autowired JdbcClient jdbc;
+    @Autowired protected MockMvcTester mvc;
+    @Autowired protected JdbcClient jdbc;
 
     @DynamicPropertySource
     static void others(DynamicPropertyRegistry registry) {
@@ -51,14 +51,14 @@ abstract class ApiTest {
     @BeforeEach
     void startClean() {
         TARIFF.reset();
-        jdbc.sql("TRUNCATE outbox, declaration CASCADE").update();
+        jdbc.sql("TRUNCATE outbox, search_queue, declaration CASCADE").update();
     }
 
-    static String token(String user) {
+    protected static String token(String user) {
         return TOKENS.valid(user, user.startsWith("officer") ? "OFFICER" : "TRADER");
     }
 
-    MvcTestResult send(String user, HttpMethod method, String uri, String body) {
+    protected MvcTestResult send(String user, HttpMethod method, String uri, String body) {
         return mvc.method(method)
                 .uri(uri)
                 .headers(h -> h.setBearerAuth(token(user)))
@@ -67,15 +67,15 @@ abstract class ApiTest {
                 .exchange();
     }
 
-    MvcTestResult post(String user, String uri) {
+    protected MvcTestResult post(String user, String uri) {
         return send(user, HttpMethod.POST, uri, "");
     }
 
-    MvcTestResult get(String user, String uri) {
+    protected MvcTestResult get(String user, String uri) {
         return send(user, HttpMethod.GET, uri, "");
     }
 
-    MvcTestResult create(String user, String clientRef) {
+    protected MvcTestResult create(String user, String clientRef) {
         return send(
                 user,
                 HttpMethod.POST,
@@ -96,12 +96,12 @@ abstract class ApiTest {
                 .exchange();
     }
 
-    UUID draft() {
+    protected UUID draft() {
         return id(create("trader", UUID.randomUUID().toString()));
     }
 
     /** Waiting for an officer, as if the risk service had answered yellow. */
-    UUID lodged() {
+    protected UUID lodged() {
         var id = draft();
         assertThat(post("trader", "/v1/declarations/" + id + "/lodge")).hasStatusOk();
         jdbc.sql("UPDATE declaration SET lane = 'YELLOW', risk_reasons = '{}' WHERE id = ?")
@@ -110,16 +110,16 @@ abstract class ApiTest {
         return id;
     }
 
-    UUID underReview() {
+    protected UUID underReview() {
         lodged();
         return id(post("officer", "/v1/reviews/next"));
     }
 
-    static UUID id(MvcTestResult result) {
+    protected static UUID id(MvcTestResult result) {
         return UUID.fromString(read(result, "$.id"));
     }
 
-    static <T> T read(MvcTestResult result, String path) {
+    protected static <T> T read(MvcTestResult result, String path) {
         try {
             return JsonPath.read(result.getResponse().getContentAsString(), path);
         } catch (UnsupportedEncodingException e) {
@@ -127,7 +127,7 @@ abstract class ApiTest {
         }
     }
 
-    long count(String sql, Object... params) {
+    protected long count(String sql, Object... params) {
         return jdbc.sql(sql).params(params).query(Long.class).single();
     }
 

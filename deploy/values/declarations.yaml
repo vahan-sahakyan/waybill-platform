@@ -8,3 +8,7 @@ env:
   WAYBILL_TARIFF_URL: http://tariff:8092
   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://login.localhost:8090/realms/waybill
   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/waybill/protocol/openid-connect/certs
+  SPRING_ELASTICSEARCH_URIS: http://elasticsearch:9200
+  WAYBILL_DOCUMENTS_URL: http://files:7070
+  # signed addresses are used outside of the cluster
+  WAYBILL_DOCUMENTS_PUBLICURL: http://files.localhost:8090

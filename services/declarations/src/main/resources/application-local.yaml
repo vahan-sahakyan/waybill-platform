@@ -6,6 +6,8 @@ spring:
     password: declarations
   kafka:
     bootstrap-servers: localhost:9192
+  elasticsearch:
+    uris: http://localhost:9210
   security:
     oauth2:
       resourceserver:
@@ -14,5 +16,10 @@ spring:
           jwk-set-uri: http://localhost:8096/realms/waybill/protocol/openid-connect/certs
 
 waybill:
+  documents:
+    url: http://localhost:8097
+    public-url: http://localhost:8097
+    access-key: documents
+    secret-key: local-documents-secret
   tariff:
     url: http://localhost:8092

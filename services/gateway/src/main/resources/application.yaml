@@ -12,7 +12,7 @@ spring:
             - id: declarations
               uri: ${waybill.routes.declarations}
               predicates:
-                - Path=/v1/declarations/**,/v1/reviews/**
+                - Path=/v1/declarations/**,/v1/reviews/**,/v1/search
             - id: bank
               uri: ${waybill.routes.payments}
               predicates:

@@ -9,8 +9,8 @@ down: ## stop, keep the data
 clean: ## stop and delete the data
 	docker compose down -v
 
-deps: ## only postgres, kafka and keycloak
-	docker compose up -d --wait postgres kafka keycloak
+deps: ## only what the services need
+	docker compose up -d --wait postgres kafka keycloak elasticsearch files
 
 run: deps ## one service from source: make run S=tariff
 	./mvnw -q -pl services/$(S) -am install -DskipTests
