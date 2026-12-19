@@ -4,6 +4,17 @@ server:
 spring:
   application:
     name: declarations
+  datasource:
+    hikari:
+      # refuse after 2 seconds instead of the default 30: by then the caller has given up
+      connection-timeout: 2000
+      # a query that hangs gives its connection back
+      data-source-properties:
+        options: -c statement_timeout=5000
+  flyway:
+    postgresql:
+      # flyway's usual lock is a transaction, and CREATE INDEX CONCURRENTLY would wait for it forever
+      transactional-lock: false
   jpa:
     # flyway owns the schema, hibernate only checks it
     hibernate:

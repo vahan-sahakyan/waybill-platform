@@ -7,10 +7,12 @@ import io.waybill.declarations.declaration.NotYoursException;
 import io.waybill.declarations.tariff.TariffRefusedException;
 import io.waybill.declarations.tariff.TariffUnavailableException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -50,9 +52,13 @@ class ApiErrors {
 
     @ExceptionHandler
     ResponseEntity<ProblemDetail> tariffUnavailable(TariffUnavailableException e) {
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .header(HttpHeaders.RETRY_AFTER, "10")
-                .body(problem(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage()));
+        return tryAgain(10, e.getMessage());
+    }
+
+    // no free connection, or a query that took too long
+    @ExceptionHandler({CannotCreateTransactionException.class, QueryTimeoutException.class})
+    ResponseEntity<ProblemDetail> databaseTooSlow() {
+        return tryAgain(5, "Too busy at the moment");
     }
 
     @ExceptionHandler
@@ -62,6 +68,12 @@ class ApiErrors {
             e.problem().getProperties().forEach(problem::setProperty);
         }
         return problem;
+    }
+
+    private static ResponseEntity<ProblemDetail> tryAgain(int seconds, String detail) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(seconds))
+                .body(problem(HttpStatus.SERVICE_UNAVAILABLE, detail));
     }
 
     private static ProblemDetail problem(HttpStatus status, String detail) {
