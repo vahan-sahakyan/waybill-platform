@@ -14,6 +14,14 @@ spring:
 
 # tests run these when they need them
 waybill:
+  documents:
+    url: http://localhost:1
+    public-url: http://localhost:1
+    access-key: test
+    secret-key: test
+    cleanup-every: 1h
+  search:
+    every: 1h
   outbox:
     every: 1h
   green-lane:

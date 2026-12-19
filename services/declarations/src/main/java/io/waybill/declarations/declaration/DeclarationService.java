@@ -72,6 +72,20 @@ public class DeclarationService {
     }
 
     @Transactional(readOnly = true)
+    public void requireReadable(String user, boolean officer, UUID id) {
+        if (!officer) {
+            own(user, id);
+        } else if (!declarations.existsById(id)) {
+            throw new NoSuchDeclarationException(id);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public void requireOpen(String traderId, UUID id) {
+        own(traderId, id).requireOpen();
+    }
+
+    @Transactional(readOnly = true)
     List<DeclarationSummary> page(String traderId, Status status, UUID after) {
         var before = after == null ? NEWEST : after;
         var limit = Limit.of(PAGE_SIZE);

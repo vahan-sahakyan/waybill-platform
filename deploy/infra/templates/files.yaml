@@ -1,0 +1,86 @@
+# an s3 server that keeps its objects as plain files
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: files
+spec:
+  serviceName: files
+  selector:
+    matchLabels:
+      app: files
+  template:
+    metadata:
+      labels:
+        app: files
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: files
+          image: {{ .Values.files.image }}
+          # a folder is a bucket
+          command: [sh, -c, "mkdir -p /data/documents && exec versitygw --quiet --health /health posix /data"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - containerPort: 7070
+          env:
+            - name: ROOT_ACCESS_KEY
+              valueFrom:
+                secretKeyRef: {name: declarations, key: WAYBILL_DOCUMENTS_ACCESSKEY}
+            - name: ROOT_SECRET_KEY
+              valueFrom:
+                secretKeyRef: {name: declarations, key: WAYBILL_DOCUMENTS_SECRETKEY}
+          resources:
+            requests:
+              cpu: 20m
+              memory: {{ .Values.files.memory }}
+            limits:
+              memory: {{ .Values.files.memory }}
+          readinessProbe:
+            httpGet: {path: /health, port: 7070}
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: {{ .Values.files.storage }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: files
+spec:
+  selector:
+    app: files
+  ports:
+    - port: 7070
+---
+# public: every request carries a signature
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: files
+spec:
+  parentRefs:
+    - name: waybill
+  hostnames: [{{ (urlParse .Values.files.url).host | splitList ":" | first | quote }}]
+  rules:
+    - backendRefs:
+        - name: files
+          port: 7070

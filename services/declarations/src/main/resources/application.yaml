@@ -11,6 +11,9 @@ spring:
       # a query that hangs gives its connection back
       data-source-properties:
         options: -c statement_timeout=5000
+  elasticsearch:
+    connection-timeout: 1s
+    socket-timeout: 3s
   flyway:
     postgresql:
       # flyway's usual lock is a transaction, and CREATE INDEX CONCURRENTLY would wait for it forever
@@ -48,10 +51,24 @@ spring:
           principal-claim-name: preferred_username
           authorities-claim-name: roles
           authority-prefix: ROLE_
+  task:
+    scheduling:
+      pool:
+        # the outbox must not wait while the search index is rebuilt
+        size: 4
 
 waybill:
+  documents:
+    bucket: documents
+    region: us-east-1
+    upload-within: 10m
+    download-within: 1m
+    forget-after: 1h
+    cleanup-every: 10m
   outbox:
     every: 200ms
+  search:
+    every: 1s
   green-lane:
     every: 1s
   tariff:

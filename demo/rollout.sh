@@ -63,12 +63,12 @@ spec:
         - sh
         - -c
         - |
-          for to in "keycloak 8080" "declarations 8091" "tariff 8092" "payments 8094"; do
+          for to in "keycloak 8080" "declarations 8091" "tariff 8092" "payments 8094" "elasticsearch 9200"; do
             nc -z -w 3 $to && echo "${to% *} open" || echo "${to% *} closed"
           done
 YAML
 k wait pod/stranger --for=jsonpath='{.status.phase}'=Succeeded --timeout=60s >/dev/null
 # keycloak is open to all, so the pod does have a network
-expect "reaches" "keycloak open, declarations closed, tariff closed, payments closed" \
+expect "reaches" "keycloak open, declarations closed, tariff closed, payments closed, elasticsearch closed" \
 	"$(k logs stranger | paste -sd, - | sed 's/,/, /g')"
 k delete pod stranger >/dev/null

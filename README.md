@@ -26,6 +26,9 @@ Deployment state lives in [waybill-gitops](https://github.com/vahan-sahakyan/way
 | The new version cannot start | It gets no requests, the old one keeps answering | [ADR 6](docs/adr/0006-deployment.md) |
 | One user sends 500 requests at once | 429 after the first hundred or so, the others do not notice | [ADR 7](docs/adr/0007-login-and-gateway.md) |
 | Somebody gets around the gateway | The network refuses, and `declarations` checks the token itself | [ADR 7](docs/adr/0007-login-and-gateway.md) |
+| Elasticsearch hangs | Search answers 503 after 3 seconds, lodging goes on, the index catches up | [ADR 8](docs/adr/0008-search.md) |
+| Somebody deletes the search index | It is built again from the database | [ADR 8](docs/adr/0008-search.md) |
+| A trader uploads another file than announced | The bucket refuses, the file never passes through the service | [ADR 9](docs/adr/0009-documents.md) |
 | Rates change later | Assessed duty keeps its rate and tariff version | `declaration_line` |
 | Something fails halfway through a move | Neither the status nor the audit row is saved | `Declaration.become` |
 
@@ -41,7 +44,7 @@ make test    # formatting and tests
 make fmt     # format the code
 make clean   # stop and delete the data
 
-make run S=tariff                      # one service from source, with postgres, kafka and keycloak
+make run S=tariff                      # one service from source, with everything it needs
 make replay TOPIC=declaration.lodged   # send dead letters again
 ```
 
@@ -49,7 +52,7 @@ The databases are created on the first start only: after pulling a new service, 
 
 ## In a cluster
 
-Needs `k3d`, `kubectl` and `helm`, about 4 GB of memory.
+Needs `k3d`, `kubectl` and `helm`, about 5 GB of memory.
 
 ```bash
 make cluster-test   # this checkout in a throwaway cluster, with a good and a bad rollout
@@ -81,6 +84,10 @@ curl -H "Authorization: Bearer $TOKEN" localhost:8095/v1/declarations
 | `POST /v1/declarations/{id}/lodge`, `/cancel` | trader | 409 for a move that is not allowed |
 | `GET /v1/declarations/{id}` | its trader, any officer | lines and history; 404 for anyone else |
 | `GET /v1/declarations?status=&after=` | trader | newest 50, `after` is the last id of the previous page |
+| `POST /v1/declarations/{id}/documents` | trader | announces a file, returns a signed upload address |
+| `POST /v1/declarations/{id}/documents/{id}/complete` | trader | 409 if the file has not arrived |
+| `GET /v1/declarations/{id}/documents`, `/{id}` | its trader, any officer | the list; one with a signed download address |
+| `GET /v1/search?q=&status=&lane=&origin=&trader=&from=&to=&after=` | officer | 20 matches and counts, `after` is the `next` of the previous page |
 | `POST /v1/reviews/next` | officer | takes the oldest lodged one, 204 if none |
 | `POST /v1/reviews/{id}/assess` | the officer who took it | 503 if `tariff` is down, nothing changed |
 | `POST /v1/reviews/{id}/reject` | the officer who took it | needs a `reason` |

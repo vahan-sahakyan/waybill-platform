@@ -1,0 +1,28 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0,
+    "analysis": {
+      "normalizer": {
+        "any_case": { "type": "custom", "filter": ["lowercase"] }
+      }
+    }
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "id": { "type": "keyword" },
+      "traderId": { "type": "keyword", "normalizer": "any_case" },
+      "clientRef": { "type": "keyword", "normalizer": "any_case" },
+      "status": { "type": "keyword" },
+      "lane": { "type": "keyword" },
+      "officer": { "type": "keyword" },
+      "totalValue": { "type": "scaled_float", "scaling_factor": 10000 },
+      "totalDuty": { "type": "scaled_float", "scaling_factor": 10000 },
+      "lodgedAt": { "type": "date" },
+      "goods": { "type": "text", "analyzer": "english" },
+      "goodsCodes": { "type": "keyword" },
+      "origins": { "type": "keyword" }
+    }
+  }
+}

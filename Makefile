@@ -9,8 +9,8 @@ down: ## stop, keep the data
 clean: ## stop and delete the data
 	docker compose down -v
 
-deps: ## only postgres, kafka and keycloak
-	docker compose up -d --wait postgres kafka keycloak
+deps: ## only what the services need
+	docker compose up -d --wait postgres kafka keycloak elasticsearch files
 
 run: deps ## one service from source: make run S=tariff
 	./mvnw -q -pl services/$(S) -am install -DskipTests
@@ -54,7 +54,7 @@ cluster-up: ## k3d cluster, kept in sync by argo cd
 	kubectl -n argocd rollout restart statefulset/argocd-application-controller
 	kubectl -n argocd rollout status deploy/argocd-repo-server --timeout=300s
 	kubectl apply -f $(GITOPS)/bootstrap/root.yaml
-	kubectl -n argocd wait app/root --for=jsonpath='{.status.operationState.phase}'=Succeeded --timeout=900s
+	kubectl -n argocd wait app/root --for=jsonpath='{.status.operationState.phase}'=Succeeded --timeout=1800s
 	for s in declarations tariff risk payments gateway; do \
 		kubectl -n waybill wait --for=create deploy/$$s --timeout=300s && \
 		kubectl -n waybill rollout status deploy/$$s --timeout=300s || exit 1; done

@@ -4,8 +4,11 @@ import io.waybill.declarations.declaration.ChangedMeanwhileException;
 import io.waybill.declarations.declaration.IllegalMoveException;
 import io.waybill.declarations.declaration.NoSuchDeclarationException;
 import io.waybill.declarations.declaration.NotYoursException;
+import io.waybill.declarations.search.SearchUnavailableException;
 import io.waybill.declarations.tariff.TariffRefusedException;
 import io.waybill.declarations.tariff.TariffUnavailableException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpHeaders;
@@ -16,9 +19,12 @@ import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import software.amazon.awssdk.core.exception.SdkException;
 
 @RestControllerAdvice
 class ApiErrors {
+
+    private static final Logger log = LoggerFactory.getLogger(ApiErrors.class);
 
     @ExceptionHandler
     ProblemDetail missing(NoSuchDeclarationException e) {
@@ -53,6 +59,18 @@ class ApiErrors {
     @ExceptionHandler
     ResponseEntity<ProblemDetail> tariffUnavailable(TariffUnavailableException e) {
         return tryAgain(10, e.getMessage());
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> searchUnavailable(SearchUnavailableException e) {
+        return tryAgain(10, e.getMessage());
+    }
+
+    // the bucket for documents
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> bucketUnavailable(SdkException e) {
+        log.warn("No answer from the bucket", e);
+        return tryAgain(10, "Documents are not available, try again shortly");
     }
 
     // no free connection, or a query that took too long

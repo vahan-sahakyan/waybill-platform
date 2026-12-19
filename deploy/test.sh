@@ -32,7 +32,19 @@ k3d image import -c $CLUSTER $(printf 'waybill-%s:latest ' $SERVICES)
 kubectl wait --for=create crd/httproutes.gateway.networking.k8s.io --timeout=180s
 kubectl wait --for=condition=Established crd/httproutes.gateway.networking.k8s.io --timeout=60s
 kubectl -n waybill apply -f deploy/test-secrets.yaml
-helm -n waybill install infra deploy/infra --wait --timeout 5m
+# what is on this machine already is not downloaded again
+have=$(for i in $(helm template infra deploy/infra | awk '$1 == "image:" {print $2}' | sort -u); do
+	docker image inspect "$i" >/dev/null 2>&1 && echo "$i" || true
+done)
+if [[ -n "$have" ]]; then
+	# only the layers for this processor: the others are not here, and the import fails without them
+	tar=$(mktemp)
+	# shellcheck disable=SC2086
+	docker save --platform "linux/$(docker version --format '{{.Server.Arch}}')" -o "$tar" $have
+	k3d image import -c $CLUSTER "$tar"
+	rm "$tar"
+fi
+helm -n waybill install infra deploy/infra --wait --timeout 10m
 for s in $SERVICES; do
 	helm -n waybill install "$s" deploy/service -f "deploy/values/$s.yaml" \
 		--set image.repository="waybill-$s" --set image.tag=latest
@@ -44,4 +56,5 @@ for _ in $(seq 60); do
 done
 
 bash demo/3-payments.sh
+bash demo/6-documents.sh
 bash demo/rollout.sh
