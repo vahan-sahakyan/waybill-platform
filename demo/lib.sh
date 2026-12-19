@@ -27,12 +27,33 @@ goods() { # clientRef, goods code, value
 	printf '{"clientRef":"%s","lines":[{"goodsCode":"%s","description":"demo goods","origin":"BR","quantity":10,"customsValue":%s}]}' "$1" "$2" "$3"
 }
 
-lodge() { # prints the id of a new lodged declaration
-	call trader POST /v1/declarations "$(goods "demo-$(uuidgen)" 0901.21 "${1:-1000}")"
+lodge() { # prints the id of a new lodged declaration: value, goods code
+	call trader POST /v1/declarations "$(goods "demo-$(uuidgen)" "${2:-0901.21}" "$1")"
 	local id
 	id=$(field .id)
 	call trader POST "/v1/declarations/$id/lodge"
 	echo "$id"
+}
+
+for_officer() { # prints the id of a new one that is waiting for an officer
+	local id
+	id=$(lodge 20000)
+	until_is "$id" .lane YELLOW
+	echo "$id"
+}
+
+until_is() { # id, field, wanted: waits up to a minute
+	for _ in $(seq 120); do
+		call trader GET "/v1/declarations/$1"
+		[[ "$(field "$2")" == "$3" ]] && return
+		sleep 0.5
+	done
+	echo "  FAIL  $2 of $1: wanted $3, still $(field "$2")" >&2
+	exit 1
+}
+
+kafka() { # script, arguments
+	docker compose exec -T kafka "/opt/kafka/bin/$1.sh" --bootstrap-server localhost:9092 "${@:2}"
 }
 
 # the same call many times at once, prints one status per line

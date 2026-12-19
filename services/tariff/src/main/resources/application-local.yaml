@@ -1,4 +1,4 @@
-# for `make run`, against the database from `make db`
+# for `make run`, against the database from `make deps`
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5442/tariff
