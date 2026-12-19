@@ -1,15 +1,16 @@
 OBS = docker compose --profile obs
+ALL = docker compose --profile '*'
 
-.PHONY: load-trucks obs obs-demo alerts-test backup restore-drill up down clean deps run demo load replay test fmt logs cluster-test cluster-up cluster-demo cluster-down argocd
+.PHONY: import-demo load-trucks obs obs-demo alerts-test backup restore-drill up down clean deps run demo load replay test fmt logs cluster-test cluster-up cluster-demo cluster-down argocd
 
 up: ## build and start everything
 	docker compose up -d --build --wait
 
 down: ## stop, keep the data
-	$(OBS) down
+	$(ALL) down
 
 clean: ## stop and delete the data
-	$(OBS) down -v
+	$(ALL) down -v
 
 deps: ## only what the services need
 	docker compose up -d --wait postgres kafka keycloak elasticsearch files
@@ -20,6 +21,9 @@ run: deps ## one service from source: make run S=tariff
 
 demo: ## walk through the failures, after make up
 	@set -e; for d in demo/[0-9]*.sh; do bash $$d; done
+
+import-demo: ## rates from an oracle database, killed half way and started again
+	bash demo/rate-import.sh
 
 load-trucks: ## 2,000 positions a second: make load-trucks MINUTES=30
 	bash load/trucks.sh

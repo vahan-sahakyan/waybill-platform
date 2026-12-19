@@ -281,6 +281,41 @@ services:
       WAYBILL_TRUCKS_MINUTES: ${MINUTES:-1}
     mem_limit: 512m
 
+  # an old government system, only with `make import-demo`
+  oracle:
+    profiles: [oracle]
+    image: gvenzl/oracle-free:23-slim-faststart
+    environment:
+      ORACLE_PASSWORD: oracle
+      APP_USER: customs
+      APP_USER_PASSWORD: customs
+    volumes: ["./infrastructure/oracle:/container-entrypoint-initdb.d:ro"]
+    mem_limit: 2500m
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 5s
+      start_period: 120s
+
+  # the tariff service again, as a job that ends
+  rate-import:
+    profiles: [oracle]
+    build:
+      context: .
+      args:
+        SERVICE: tariff
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/tariff
+      SPRING_DATASOURCE_USERNAME: tariff
+      SPRING_DATASOURCE_PASSWORD: tariff
+      SPRING_MAIN_WEBAPPLICATIONTYPE: none
+      WAYBILL_RATEIMPORT_ENABLED: "true"
+      WAYBILL_RATEIMPORT_ORACLE_JDBCURL: jdbc:oracle:thin:@//oracle:1521/FREEPDB1
+      WAYBILL_RATEIMPORT_ORACLE_USERNAME: customs
+      WAYBILL_RATEIMPORT_ORACLE_PASSWORD: customs
+      WAYBILL_RATEIMPORT_ORACLE_MAXIMUMPOOLSIZE: 2
+    mem_limit: 512m
+
   # the rest only with `make obs`
   prometheus:
     profiles: [obs]
