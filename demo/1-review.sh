@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # one declaration from draft to assessed, then what happens when things go wrong
 source "$(dirname "$0")/lib.sh"
-trap 'docker compose unpause tariff >/dev/null 2>&1 || true; rm -f "$BODY"' EXIT
+trap 'resume tariff || true; rm -f "$BODY"' EXIT
 
 # take what an earlier run left in the queue
 CODE=200
@@ -34,7 +34,7 @@ expect "got nothing" 10 "$(grep -c 204 <<<"$codes")"
 say "The tariff service hangs"
 id=$(for_officer)
 call officer POST /v1/reviews/next
-docker compose pause tariff >/dev/null 2>&1
+hang tariff
 call officer POST "/v1/reviews/$id/assess"
 expect "assess, after ${TOOK}s" 503 "$CODE"
 at_once 10 officer POST "/v1/reviews/$id/assess" >/dev/null &
@@ -47,7 +47,7 @@ call officer POST "/v1/reviews/$id/assess"
 expect "circuit breaker open, refused after ${TOOK}s" 503 "$CODE"
 
 say "The tariff service is back"
-docker compose unpause tariff >/dev/null 2>&1
+resume tariff
 for _ in $(seq 20); do
 	call officer POST "/v1/reviews/$id/assess"
 	[[ $CODE == 200 ]] && break
