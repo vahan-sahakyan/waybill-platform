@@ -58,7 +58,8 @@ make fmt     # format the code
 make clean   # stop and delete the data
 
 make dev                               # all services from source, only what they need in Docker
-make dev-stop                          # stop them, keep the data
+make dev-kill                          # stop only the services
+make dev-stop                          # stop what they need too, keep the data
 make run S=tariff                      # one service from source, with everything it needs
 make replay TOPIC=declaration.lodged   # send dead letters again
 ```

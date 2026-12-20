@@ -3,7 +3,7 @@ ALL = docker compose --profile '*'
 SERVICES = gateway declarations tariff risk payments transit notices
 LOCAL = spring-boot:run -Dspring-boot.run.profiles=local
 
-.PHONY: import-demo load-trucks obs obs-demo alerts-test backup restore-drill up down clean deps run dev dev-stop demo load replay test fmt logs cluster-test cluster-up cluster-demo cluster-down argocd
+.PHONY: import-demo load-trucks obs obs-demo alerts-test backup restore-drill up down clean deps run dev dev-kill dev-stop demo load replay test fmt logs cluster-test cluster-up cluster-demo cluster-down argocd
 
 up: ## build and start everything
 	docker compose up -d --build --wait
@@ -30,6 +30,9 @@ dev: ## all services from source, a tmux window each: make dev SERVICES="gateway
 		tmux new-window -d -t waybill: -n $$s && \
 		tmux send-keys -t waybill:$$s "./mvnw -q -pl services/$$s -am $(LOCAL)" Enter || exit 1; done
 	@if [ -n "$$TMUX" ]; then tmux switch-client -t waybill; else tmux attach -t waybill; fi
+
+dev-kill: ## stop only the services, what they need keeps running
+	-tmux kill-session -t =waybill
 
 dev-stop: ## stop them and what they need, keep the data
 	docker compose stop
