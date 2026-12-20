@@ -59,6 +59,21 @@ services:
       timeout: 10s
       retries: 20
 
+  # topics, messages and who is behind
+  kafka-ui:
+    profiles: [ui]
+    image: ghcr.io/kafbat/kafka-ui:v1.5.1
+    environment:
+      KAFKA_CLUSTERS_0_NAME: waybill
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      JAVA_OPTS: -Xmx256m
+    ports: ["127.0.0.1:8088:8080"]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      retries: 30
+
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:9.5.7
     environment:

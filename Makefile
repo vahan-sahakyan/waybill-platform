@@ -3,7 +3,7 @@ ALL = docker compose --profile '*'
 SERVICES = gateway declarations tariff risk payments transit notices
 LOCAL = spring-boot:run -Dspring-boot.run.profiles=local
 
-.PHONY: help import-demo load-trucks obs obs-demo alerts-test backup restore-drill up down clean deps run dev dev-view dev-kill dev-stop demo load replay test fmt logs cluster-test cluster-up cluster-demo cluster-down argocd
+.PHONY: help kafka-ui import-demo load-trucks obs obs-demo alerts-test backup restore-drill up down clean deps run dev dev-view dev-kill dev-stop demo load replay test fmt logs cluster-test cluster-up cluster-demo cluster-down argocd
 
 help: ## this list
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -18,7 +18,7 @@ clean: ## stop and delete the data
 	$(ALL) down -v
 
 deps: ## only what the services need
-	docker compose up -d --wait postgres kafka keycloak elasticsearch files rabbitmq mail
+	docker compose up -d --wait postgres kafka keycloak elasticsearch files rabbitmq mail kafka-ui
 
 run: deps ## one service from source: make run S=tariff
 	./mvnw -pl services/$(S) -am $(LOCAL)
@@ -57,7 +57,7 @@ dev-kill: ## stop only the services, what they need keeps running
 	-tmux kill-session -t =waybill
 
 dev-stop: ## stop the services and what they need, keep the data
-	docker compose stop
+	$(ALL) stop
 	-tmux kill-session -t =waybill
 
 demo: ## walk through the failures, after make up
@@ -71,6 +71,9 @@ load-trucks: ## 2,000 positions a second, deletes the trips there are: make load
 
 load: ## a million declarations, then the list query with and without its index
 	bash load/run.sh
+
+kafka-ui: ## topics, messages and consumers on :8088, make dev starts it too
+	docker compose up -d --wait kafka-ui
 
 obs: ## grafana on :3010, prometheus on :9190, alert mails on :8098
 	$(OBS) up -d --wait prometheus alertmanager grafana mail
