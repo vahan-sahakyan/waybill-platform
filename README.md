@@ -45,6 +45,7 @@ Deployment state lives in [waybill-gitops](https://github.com/vahan-sahakyan/way
 Needs Docker. Tests and the IDE also need JDK 21.
 
 ```bash
+make         # all commands
 make up      # everything: the gateway on :8095, keycloak on :8096, mails on :8098
 make demo    # the problems above, against the running services
 make obs     # grafana on :3010, prometheus on :9190

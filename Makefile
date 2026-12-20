@@ -3,7 +3,10 @@ ALL = docker compose --profile '*'
 SERVICES = gateway declarations tariff risk payments transit notices
 LOCAL = spring-boot:run -Dspring-boot.run.profiles=local
 
-.PHONY: import-demo load-trucks obs obs-demo alerts-test backup restore-drill up down clean deps run dev dev-kill dev-stop demo load replay test fmt logs cluster-test cluster-up cluster-demo cluster-down argocd
+.PHONY: help import-demo load-trucks obs obs-demo alerts-test backup restore-drill up down clean deps run dev dev-kill dev-stop demo load replay test fmt logs cluster-test cluster-up cluster-demo cluster-down argocd
+
+help: ## this list
+	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 up: ## build and start everything
 	docker compose up -d --build --wait
@@ -34,7 +37,7 @@ dev: ## all services from source, a tmux window each: make dev SERVICES="gateway
 dev-kill: ## stop only the services, what they need keeps running
 	-tmux kill-session -t =waybill
 
-dev-stop: ## stop them and what they need, keep the data
+dev-stop: ## stop the services and what they need, keep the data
 	docker compose stop
 	-tmux kill-session -t =waybill
 
@@ -75,7 +78,7 @@ test: ## formatting and all tests, needs Docker
 fmt: ## format the code
 	./mvnw -q spotless:apply
 
-logs:
+logs: ## follow the services started by make up
 	docker compose logs -f $(SERVICES)
 
 cluster-test: ## this checkout in a throwaway k3d cluster, with a good and a bad rollout
