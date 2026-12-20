@@ -60,8 +60,8 @@ dev-stop: ## stop the services and what they need, keep the data
 	$(ALL) stop
 	-tmux kill-session -t =waybill
 
-demo: ## walk through the failures, after make up
-	@set -e; for d in demo/[0-9]*.sh; do bash $$d; done
+demo: ## walk through the failures, after make up or make dev. Only some: make demo D="3 5"
+	@set -e; for n in $(or $(D),1 2 3 4 5 6 7 8 9); do bash demo/$$n-*.sh; done
 
 import-demo: ## rates from an oracle database, killed half way and started again
 	bash demo/rate-import.sh

@@ -47,7 +47,7 @@ Needs Docker. Tests and the IDE also need JDK 21.
 ```bash
 make         # all commands
 make up      # everything: the gateway on :8095, keycloak on :8096, mails on :8098
-make demo    # the problems above, against the running services
+make demo    # the problems above, against the running services. Only some: make demo D="3 5"
 make obs     # grafana on :3010, prometheus on :9190
 make kafka-ui  # topics, messages and consumers on :8088
 make obs-demo       # kafka stops, and a mail arrives
@@ -67,7 +67,7 @@ make run S=tariff                      # one service from source, with everythin
 make replay TOPIC=declaration.lodged   # send dead letters again
 ```
 
-`make dev` needs `tmux` and opens a window per service: Ctrl-C, arrow up and Enter restarts one. To debug a service, stop it there and start it in the IDE with the profile `local`. Demos 1 and 2 stop services in Docker, so they need `make up`.
+`make dev` needs `tmux` and opens a window per service: Ctrl-C, arrow up and Enter restarts one. To debug a service, stop it there and start it in the IDE with the profile `local`. `make demo` works with it too.
 
 The databases are created on the first start only: after pulling a new service, run `make clean` once.
 

@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # what happens between services when something is down, broken or repeated
 source "$(dirname "$0")/lib.sh"
-trap 'docker compose start kafka risk >/dev/null 2>&1 || true; rm -f "$BODY"' EXIT
+trap 'docker compose start kafka >/dev/null 2>&1 || true; risk_starts || true; rm -f "$BODY"' EXIT
+
+# from source it hangs instead: this script could not start it again in its window
+risk_stops() { if [[ -n $(from_source risk) ]]; then hang risk; else docker compose stop risk >/dev/null 2>&1; fi; }
+risk_starts() { if [[ -n $(from_source risk) ]]; then resume risk; else docker compose start risk >/dev/null 2>&1; fi; }
 
 dead_letters() { # topic
 	kafka kafka-get-offsets --topic "$1-dlt" | awk -F: '{n += $3} END {print n + 0}'
@@ -30,9 +34,9 @@ until_is "$id" .status ASSESSED
 ok "Kafka is back: $(field .status)"
 
 say "The risk service stops"
-docker compose stop risk >/dev/null 2>&1
+risk_stops
 id=$(lodge 1000)
-docker compose start risk >/dev/null 2>&1
+risk_starts
 until_is "$id" .status ASSESSED
 ok "it catches up: $(field .status)"
 

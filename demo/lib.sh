@@ -65,6 +65,19 @@ until_is() { # id, field, wanted: waits up to a minute
 	exit 1
 }
 
+# with make dev a service is a process on this machine, otherwise a container
+from_source() { pgrep -f "/services/$1/target/classes" || true; }
+hang() { # service: keeps its port, answers nothing
+	local pid
+	pid=$(from_source "$1")
+	if [[ -n $pid ]]; then kill -STOP $pid; else docker compose pause "$1" >/dev/null 2>&1; fi
+}
+resume() { # service
+	local pid
+	pid=$(from_source "$1")
+	if [[ -n $pid ]]; then kill -CONT $pid; else docker compose unpause "$1" >/dev/null 2>&1; fi
+}
+
 kafka() { # script, arguments
 	docker compose exec -T kafka "/opt/kafka/bin/$1.sh" --bootstrap-server localhost:9092 "${@:2}"
 }
