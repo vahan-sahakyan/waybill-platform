@@ -12,6 +12,10 @@
 
   <artifactId>notices</artifactId>
 
+  <properties>
+    <spring-boot.run.skip>false</spring-boot.run.skip>
+  </properties>
+
   <dependencyManagement>
     <dependencies>
       <dependency>

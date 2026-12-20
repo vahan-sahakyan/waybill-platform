@@ -57,9 +57,13 @@ make test    # formatting and tests
 make fmt     # format the code
 make clean   # stop and delete the data
 
+make dev                               # all services from source, only what they need in Docker
+make dev-stop                          # stop them, keep the data
 make run S=tariff                      # one service from source, with everything it needs
 make replay TOPIC=declaration.lodged   # send dead letters again
 ```
+
+`make dev` needs `tmux` and opens a window per service: Ctrl-C, arrow up and Enter restarts one. To debug a service, stop it there and start it in the IDE with the profile `local`. Demos 1 and 2 stop services in Docker, so they need `make up`.
 
 The databases are created on the first start only: after pulling a new service, run `make clean` once.
 

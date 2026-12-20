@@ -35,6 +35,8 @@
     <spring-cloud.version>2026.0.1</spring-cloud.version>
     <awssdk.version>2.61.4</awssdk.version>
     <bucket4j.version>8.23.0</bucket4j.version>
+    <!-- with -am it would also try to run the root and the libraries -->
+    <spring-boot.run.skip>true</spring-boot.run.skip>
   </properties>
 
   <build>
