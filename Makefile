@@ -3,7 +3,7 @@ ALL = docker compose --profile '*'
 SERVICES = gateway declarations tariff risk payments transit notices
 LOCAL = spring-boot:run -Dspring-boot.run.profiles=local
 
-.PHONY: help kafka-ui import-demo load-trucks obs obs-demo alerts-test backup restore-drill up down clean deps run dev dev-view dev-kill dev-stop demo load replay test fmt logs cluster-test cluster-up cluster-demo cluster-down argocd
+.PHONY: help kafka-ui import-demo load-trucks obs obs-demo alerts-test backup restore-drill up down clean deps run dev dev-view dev-kill dev-stop ui trucks pay demo load replay test fmt logs cluster-test cluster-up cluster-demo cluster-down argocd
 
 help: ## this list
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -32,7 +32,19 @@ dev: ## all services from source, a tmux window each: make dev SERVICES="gateway
 	for s in $(SERVICES); do \
 		tmux new-window -d -t waybill: -n $$s && \
 		tmux send-keys -t waybill:$$s "./mvnw -q -pl services/$$s -am $(LOCAL)" Enter || exit 1; done
+	@if command -v npm >/dev/null; then \
+		tmux new-window -d -t waybill: -n ui && tmux send-keys -t waybill:ui "make ui" Enter; \
+	else echo "no npm, so no web page"; fi
 	@if [ -n "$$TMUX" ]; then tmux switch-client -t waybill; else tmux attach -t waybill; fi
+
+ui: ## the web page on :5173, make dev starts it too
+	cd ui && npm ci --no-audit --no-fund && npm run dev
+
+trucks: ## a dozen trucks on the map for two minutes, one gets lost
+	bash demo/trucks.sh
+
+pay: ## play the bank: make pay ID=<declaration>
+	bash demo/pay.sh $(ID)
 
 dev-view: ## the logs of make dev in one window, a wide row per service
 	@tmux has-session -t =waybill 2>/dev/null || { echo "not running: make dev"; exit 1; }

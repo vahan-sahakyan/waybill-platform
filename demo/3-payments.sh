@@ -2,21 +2,6 @@
 # what a bank can do wrong
 source "$(dirname "$0")/lib.sh"
 
-SECRET=local-bank-secret
-TODAY=$(date -u +%F)
-
-bank() { # path, json: signed like the bank does it, the status goes to $CODE
-	local now signature
-	now=$(date +%s)
-	signature=$(printf '%s.%s' "$now" "$2" | openssl dgst -sha256 -hmac "${3:-$SECRET}" -r | cut -d' ' -f1)
-	CODE=$(curl -s -o "$BODY" -w '%{http_code}' -H 'Content-Type: application/json' \
-		-H "X-Bank-Timestamp: $now" -H "X-Bank-Signature: $signature" -d "$2" "$GATEWAY/v1/bank$1")
-}
-
-payment() { # bank reference, declaration, amount
-	printf '{"bankRef":"%s","declarationId":"%s","amount":%s,"paidAt":"%sT00:00:00Z"}' "$1" "$2" "$3" "$TODAY"
-}
-
 assessed() { # prints the id of a new one that owes 75
 	local id
 	id=$(lodge 1000)

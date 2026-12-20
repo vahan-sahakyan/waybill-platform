@@ -38,6 +38,16 @@ class Trips {
             Instant openedAt,
             Instant closedAt) {}
 
+    /** A trip that is not over, where its truck was last, and the kinds of its open alerts. */
+    record OnTheWay(
+            UUID id,
+            String truckId,
+            String route,
+            Instant lastAt,
+            Double latitude,
+            Double longitude,
+            List<String> alerts) {}
+
     private record Watched(
             UUID id, String truckId, boolean strayed, Set<String> open, Route route) {}
 
@@ -101,6 +111,39 @@ class Trips {
                         WHERE closed_at IS NULL ORDER BY a.id LIMIT 100
                         """)
                 .query(Alert.class)
+                .list();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Route> routes() {
+        return jdbc.sql(
+                        "SELECT id AS route_id, latitudes, longitudes, width_km FROM route ORDER BY id")
+                .query((row, n) -> route(row))
+                .list();
+    }
+
+    /** The newest trips, more would not fit on a map. */
+    @Transactional(readOnly = true)
+    public List<OnTheWay> onTheWay() {
+        return jdbc.sql(
+                        """
+                        SELECT t.id, truck_id, route_id, last_at, latitude, longitude,
+                               ARRAY (SELECT kind FROM alert
+                                      WHERE trip_id = t.id AND closed_at IS NULL ORDER BY kind) AS open
+                        FROM trip t LEFT JOIN truck USING (truck_id)
+                        WHERE ended_at IS NULL ORDER BY t.id DESC LIMIT 200
+                        """)
+                .query((row, n) -> {
+                    var lastAt = row.getObject("last_at", OffsetDateTime.class);
+                    return new OnTheWay(
+                            row.getObject("id", UUID.class),
+                            row.getString("truck_id"),
+                            row.getString("route_id"),
+                            lastAt == null ? null : lastAt.toInstant(),
+                            row.getObject("latitude", Double.class),
+                            row.getObject("longitude", Double.class),
+                            List.of((String[]) row.getArray("open").getArray()));
+                })
                 .list();
     }
 

@@ -49,6 +49,9 @@ make         # all commands
 make up      # everything: the gateway on :8095, keycloak on :8096, mails on :8098
 make demo    # the problems above, against the running services. Only some: make demo D="3 5"
 make obs     # grafana on :3010, prometheus on :9190
+make ui      # the web page on :5173, needs Node 22 or newer
+make trucks  # a dozen trucks on its map for two minutes, one gets lost
+make pay ID=<declaration>  # play the bank
 make kafka-ui  # topics, messages and consumers on :8088
 make obs-demo       # kafka stops, and a mail arrives
 make restore-drill  # delete everything, restore it, count
@@ -69,7 +72,17 @@ make replay TOPIC=declaration.lodged   # send dead letters again
 
 `make dev` needs `tmux` and opens a window per service: Ctrl-C, arrow up and Enter restarts one. To debug a service, stop it there and start it in the IDE with the profile `local`. `make demo` works with it too.
 
-The databases are created on the first start only: after pulling a new service, run `make clean` once.
+The databases and the login are created on the first start only: after pulling a new service or a change to `realm.json`, run `make clean` once. It deletes the data.
+
+## Web page
+
+`make dev` starts it on http://localhost:5173, or `make ui` next to `make up`. Log in as `trader` or `officer`, two browser profiles show both at once.
+
+- A trader creates, edits and lodges declarations, attaches documents and gets the certificate.
+- An officer searches, takes the next one, assesses or rejects it, and watches the trucks.
+- Every declaration shows the way it took, who moved it and how long each step lasted.
+
+It is not part of the cluster yet.
 
 ## In a cluster
 
@@ -114,6 +127,7 @@ curl -H "Authorization: Bearer $TOKEN" localhost:8095/v1/declarations
 | `POST /v1/reviews/{id}/reject` | the officer who took it | needs a `reason` |
 | `POST /v1/transit/trips` | officer | a truck takes a route; 409 if it is on another trip |
 | `GET /v1/transit/trips/{id}`, `POST .../end` | officer | the trip and its alerts |
+| `GET /v1/transit/map` | officer | all routes, and the newest 200 trucks on a trip |
 | `GET /v1/transit/alerts` | officer | open alerts, oldest first |
 | `PUT /v1/notices/address` | trader | where mails go; unsent ones go out now |
 | `GET /v1/notices/{declaration}/certificate` | its trader, any officer | the PDF, 404 until the goods are released |
@@ -164,6 +178,7 @@ declarations ---- goods.released ----> notices
 | `services/transit` | where the trucks are, trips and alerts |
 | `services/trucks` | pretends to be many trucks |
 | `services/notices` | certificates and mails, with RabbitMQ inside |
+| `ui` | the web page: React, TypeScript and D3 |
 | `contracts` | the events between services, nothing else |
 | `libs/test-tokens` | signed tokens for tests |
 | `libs/messaging` | outbox, relay, retries and dead letters |
