@@ -1,6 +1,7 @@
 package io.waybill.transit;
 
 import io.waybill.transit.Trips.Alert;
+import io.waybill.transit.Trips.OnTheWay;
 import io.waybill.transit.Trips.Trip;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -29,6 +30,8 @@ class TransitController {
     }
 
     record StartRequest(@NotBlank String truckId, @NotBlank String route) {}
+
+    record MapView(List<Route> routes, List<OnTheWay> trucks) {}
 
     record TripView(Trip trip, List<Alert> alerts) {}
 
@@ -60,6 +63,12 @@ class TransitController {
     @GetMapping("/alerts")
     List<Alert> openAlerts() {
         return trips.openAlerts();
+    }
+
+    /** All routes, and the trucks that are on a trip. */
+    @GetMapping("/map")
+    MapView map() {
+        return new MapView(trips.routes(), trips.onTheWay());
     }
 
     private TripView view(Trip trip) {

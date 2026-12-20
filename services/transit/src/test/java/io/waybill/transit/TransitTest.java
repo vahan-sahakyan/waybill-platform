@@ -195,6 +195,25 @@ class TransitTest {
     }
 
     @Test
+    void theMapShowsTrucksThatAreOnATrip() {
+        var trip = trip("T1");
+        trip("T2");
+        positions.save(List.of(offRoute("T1", 1), offRoute("T1", 2)));
+
+        var map = body(get("/map"));
+        List<String> routes = JsonPath.read(map, "$.routes[*].id");
+        assertThat(routes).containsExactly("east", "north");
+        List<String> lost = JsonPath.read(map, "$.trucks[?(@.truckId == 'T1')].alerts[*]");
+        assertThat(lost).containsExactly("OFF_ROUTE");
+        List<Object> unknown = JsonPath.read(map, "$.trucks[?(@.truckId == 'T2')].latitude");
+        assertThat(unknown).containsOnlyNulls().hasSize(1);
+
+        send("officer", HttpMethod.POST, "/trips/" + trip + "/end", "");
+        List<String> left = JsonPath.read(body(get("/map")), "$.trucks[*].truckId");
+        assertThat(left).containsExactly("T2");
+    }
+
+    @Test
     void tradersSeeNothing() {
         assertThat(send("trader", HttpMethod.GET, "/alerts", "")).hasStatus(HttpStatus.FORBIDDEN);
     }
