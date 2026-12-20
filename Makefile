@@ -1,7 +1,9 @@
 OBS = docker compose --profile obs
 ALL = docker compose --profile '*'
+SERVICES = gateway declarations tariff risk payments transit notices
+LOCAL = spring-boot:run -Dspring-boot.run.profiles=local
 
-.PHONY: import-demo load-trucks obs obs-demo alerts-test backup restore-drill up down clean deps run demo load replay test fmt logs cluster-test cluster-up cluster-demo cluster-down argocd
+.PHONY: import-demo load-trucks obs obs-demo alerts-test backup restore-drill up down clean deps run dev dev-stop demo load replay test fmt logs cluster-test cluster-up cluster-demo cluster-down argocd
 
 up: ## build and start everything
 	docker compose up -d --build --wait
@@ -16,8 +18,22 @@ deps: ## only what the services need
 	docker compose up -d --wait postgres kafka keycloak elasticsearch files rabbitmq mail
 
 run: deps ## one service from source: make run S=tariff
-	./mvnw -q -pl services/$(S) -am install -DskipTests
-	./mvnw -pl services/$(S) spring-boot:run -Dspring-boot.run.profiles=local
+	./mvnw -pl services/$(S) -am $(LOCAL)
+
+dev: ## all services from source, a tmux window each: make dev SERVICES="gateway tariff"
+	@! tmux has-session -t =waybill 2>/dev/null || { echo "already running: tmux attach -t waybill"; exit 1; }
+	docker compose stop $(SERVICES)
+	$(MAKE) deps
+	./mvnw -q test-compile
+	tmux new-session -d -s waybill -n shell
+	for s in $(SERVICES); do \
+		tmux new-window -d -t waybill: -n $$s && \
+		tmux send-keys -t waybill:$$s "./mvnw -q -pl services/$$s -am $(LOCAL)" Enter || exit 1; done
+	@if [ -n "$$TMUX" ]; then tmux switch-client -t waybill; else tmux attach -t waybill; fi
+
+dev-stop: ## stop them and what they need, keep the data
+	docker compose stop
+	-tmux kill-session -t =waybill
 
 demo: ## walk through the failures, after make up
 	@set -e; for d in demo/[0-9]*.sh; do bash $$d; done
@@ -57,7 +73,7 @@ fmt: ## format the code
 	./mvnw -q spotless:apply
 
 logs:
-	docker compose logs -f gateway declarations tariff risk payments transit notices
+	docker compose logs -f $(SERVICES)
 
 cluster-test: ## this checkout in a throwaway k3d cluster, with a good and a bad rollout
 	bash deploy/test.sh
