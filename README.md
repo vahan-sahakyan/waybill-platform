@@ -49,6 +49,7 @@ make         # all commands
 make up      # everything: the gateway on :8095, keycloak on :8096, mails on :8098
 make demo    # the problems above, against the running services
 make obs     # grafana on :3010, prometheus on :9190
+make kafka-ui  # topics, messages and consumers on :8088
 make obs-demo       # kafka stops, and a mail arrives
 make restore-drill  # delete everything, restore it, count
 make import-demo    # rates from an Oracle database, killed half way. Needs 2 GB more
