@@ -3,7 +3,7 @@ ALL = docker compose --profile '*'
 SERVICES = gateway declarations tariff risk payments transit notices
 LOCAL = spring-boot:run -Dspring-boot.run.profiles=local
 
-.PHONY: help import-demo load-trucks obs obs-demo alerts-test backup restore-drill up down clean deps run dev dev-kill dev-stop demo load replay test fmt logs cluster-test cluster-up cluster-demo cluster-down argocd
+.PHONY: help import-demo load-trucks obs obs-demo alerts-test backup restore-drill up down clean deps run dev dev-view dev-kill dev-stop demo load replay test fmt logs cluster-test cluster-up cluster-demo cluster-down argocd
 
 help: ## this list
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -32,6 +32,25 @@ dev: ## all services from source, a tmux window each: make dev SERVICES="gateway
 	for s in $(SERVICES); do \
 		tmux new-window -d -t waybill: -n $$s && \
 		tmux send-keys -t waybill:$$s "./mvnw -q -pl services/$$s -am $(LOCAL)" Enter || exit 1; done
+	@if [ -n "$$TMUX" ]; then tmux switch-client -t waybill; else tmux attach -t waybill; fi
+
+dev-view: ## the logs of make dev in one window, a wide row per service
+	@tmux has-session -t =waybill 2>/dev/null || { echo "not running: make dev"; exit 1; }
+	@tmux kill-window -t waybill:all 2>/dev/null || true
+	@set -e; split="new-window -d -t waybill: -n all"; \
+	for s in $$(tmux list-windows -t =waybill -F '#W' | grep -vx shell); do \
+		log=/tmp/waybill-$$s.log; \
+		tmux capture-pane -p -e -J -S -100 -t waybill:$$s >$$log; \
+		tmux pipe-pane -t waybill:$$s "cat >>$$log"; \
+		pane=$$(tmux $$split -P -F '#{pane_id}' "tail -n 100 -F $$log"); \
+		tmux select-pane -t $$pane -T $$s; \
+		tmux select-layout -t waybill:all even-vertical; \
+		split="split-window -d -v -t $$pane"; \
+	done
+	@tmux set-option -w -t waybill:all pane-border-status top
+	@tmux set-option -w -t waybill:all pane-border-format ' #{pane_title} '
+	@tmux select-layout -t waybill:all even-vertical
+	@tmux select-window -t waybill:all
 	@if [ -n "$$TMUX" ]; then tmux switch-client -t waybill; else tmux attach -t waybill; fi
 
 dev-kill: ## stop only the services, what they need keeps running
