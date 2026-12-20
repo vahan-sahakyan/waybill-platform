@@ -59,6 +59,7 @@ make fmt     # format the code
 make clean   # stop and delete the data
 
 make dev                               # all services from source, only what they need in Docker
+make dev-view                          # their logs in one window, a wide row per service
 make dev-kill                          # stop only the services
 make dev-stop                          # stop what they need too, keep the data
 make run S=tariff                      # one service from source, with everything it needs
